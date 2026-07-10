@@ -4,7 +4,7 @@ import React, { useState, useEffect } from "react";
 import dynamic from "next/dynamic";
 import VideoPlayer from "../../components/VideoPlayer";
 import AIAssistant from "../../components/AIAssistant";
-import { exampleCode } from "../../components/CodeEditor";
+import { exampleCode } from "../../constants/exampleCode";
 
 // Dynamically import CodeEditor to avoid SSR issues
 const CodeEditor = dynamic(() => import("../../components/CodeEditor"), {

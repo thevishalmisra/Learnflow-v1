@@ -389,7 +389,36 @@ ${code}
   }
 
   private async executePython(code: string): Promise<string> {
-    return await this.executeWithJudge0(code, 71); // Language ID 71 for Python 3.8.1
+    try {
+      const pyodide = await this.loadPyodide();
+      
+      // Setup StringIO to capture standard output/error
+      const setupCode = `
+import sys
+import io
+sys.stdout = io.StringIO()
+sys.stderr = io.StringIO()
+`;
+      pyodide.runPython(setupCode);
+      
+      // Execute the user's Python code
+      await pyodide.runPythonAsync(code);
+      
+      const stdout = pyodide.runPython("sys.stdout.getvalue()");
+      const stderr = pyodide.runPython("sys.stderr.getvalue()");
+      
+      const output: string[] = [];
+      if (stdout) {
+        output.push(stdout);
+      }
+      if (stderr) {
+        output.push("Errors:\n" + stderr);
+      }
+      
+      return output.join("\n") || "Code executed successfully (no output)";
+    } catch (error) {
+      return `❌ Python Execution Error: ${error instanceof Error ? error.message : String(error)}`;
+    }
   }
 
   // Handle interactive code that requires input

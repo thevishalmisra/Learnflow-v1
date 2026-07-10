@@ -219,7 +219,7 @@ export default function About() {
                     </th>
                     <th className="text-center py-3 px-4 font-semibold text-gray-600 dark:text-gray-400">
                       Traditional Platforms
-                    </th>{" "}
+                    </th>
                     <th className="text-center py-3 px-4 font-semibold text-green-600 dark:text-green-400">
                       LearnFlow
                     </th>
