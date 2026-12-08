@@ -1,61 +1,40 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
-import dynamic from "next/dynamic";
+import CodeEditor from "../../components/CodeEditor";
 import VideoPlayer from "../../components/VideoPlayer";
 import AIAssistant from "../../components/AIAssistant";
+import SmartNotes from "../../components/SmartNotes";
+import { getYouTubeVideoId, type VideoControls } from "../../utils/youtube";
 import { exampleCode } from "../../constants/exampleCode";
-
-// Dynamically import CodeEditor to avoid SSR issues
-const CodeEditor = dynamic(() => import("../../components/CodeEditor"), {
-  ssr: false,
-  loading: () => (
-    <div className="flex items-center justify-center h-[500px] bg-gray-100 dark:bg-gray-800 rounded-lg">
-      <div className="text-gray-500 dark:text-gray-400">
-        Loading code editor...
-      </div>
-    </div>
-  ),
-});
+import { languages } from "../../constants/languages";
 
 const AppPage = () => {
   const [videoUrl, setVideoUrl] = useState("");
+  const [videoControls, setVideoControls] = useState<VideoControls | null>(null);
+  const videoId = getYouTubeVideoId(videoUrl);
   const [language, setLanguage] = useState("javascript");
+  const [initialLanguage, setInitialLanguage] = useState("javascript");
   const [code, setCode] = useState(exampleCode.javascript);
   const [output, setOutput] = useState("");
   const [isDarkMode, setIsDarkMode] = useState(false);
 
   useEffect(() => {
-    // Check for saved theme preference or default to light mode
-    const savedTheme = localStorage.getItem("darkMode") === "true";
-    setIsDarkMode(savedTheme);
+    const requested = new URLSearchParams(window.location.search).get("language");
+    const track = languages.find(({ id }) => id === requested);
+    if (track) setInitialLanguage(track.id);
+  }, []);
 
-    // Listen for theme changes in localStorage
-    const handleStorageChange = () => {
-      const currentTheme = localStorage.getItem("darkMode") === "true";
-      setIsDarkMode(currentTheme);
+  useEffect(() => {
+    const root = document.documentElement;
+    const syncTheme = () => {
+      setIsDarkMode(root.classList.contains("dark"));
     };
-
-    window.addEventListener("storage", handleStorageChange);
-
-    // Also listen for manual changes to the document class
-    const observer = new MutationObserver(() => {
-      const isDark = document.documentElement.classList.contains("dark");
-      if (isDark !== isDarkMode) {
-        setIsDarkMode(isDark);
-      }
-    });
-
-    observer.observe(document.documentElement, {
-      attributes: true,
-      attributeFilter: ["class"],
-    });
-
-    return () => {
-      window.removeEventListener("storage", handleStorageChange);
-      observer.disconnect();
-    };
-  }, [isDarkMode]);
+    syncTheme();
+    const observer = new MutationObserver(syncTheme);
+    observer.observe(root, { attributeFilter: ["class"] });
+    return () => observer.disconnect();
+  }, []);
 
   const handleOutputChange = (newOutput: string) => {
     setOutput(newOutput);
@@ -78,15 +57,20 @@ const AppPage = () => {
                   <input
                     type="text"
                     value={videoUrl}
-                    onChange={(e) => setVideoUrl(e.target.value)}
+                    onChange={(e) => {
+                      if (getYouTubeVideoId(e.target.value) !== videoId) setVideoControls(null);
+                      setVideoUrl(e.target.value);
+                    }}
                     className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:text-white"
                     placeholder="Enter YouTube URL"
                   />
                 </div>
                 <div className="w-full aspect-video flex-none mb-4">
-                  <VideoPlayer url={videoUrl} />
+                  <VideoPlayer url={videoUrl} onControlsChange={setVideoControls} />
                 </div>
               </div>
+
+              {videoId && <SmartNotes key={videoId} videoId={videoId} controls={videoControls} />}
 
               {/* AI Assistant Section - Now below video */}
               <div className="bg-white dark:bg-gray-800 rounded-lg shadow-lg p-6 flex flex-col">
@@ -107,8 +91,11 @@ const AppPage = () => {
               </h2>
               <div className="w-full flex-1 min-h-[800px]">
                 <CodeEditor
+                  key={initialLanguage}
+                  initialLanguage={initialLanguage}
                   code={code}
                   setCode={setCode}
+                  onLanguageChange={setLanguage}
                   onOutputChange={handleOutputChange}
                   isDarkMode={isDarkMode}
                 />

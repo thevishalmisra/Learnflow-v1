@@ -36,7 +36,7 @@ const AIAssistant: React.FC<AIAssistantProps> = ({
   const [inputText, setInputText] = useState("");
   const [isTyping, setIsTyping] = useState(false);
   const handleSendMessage = async () => {
-    if (!inputText.trim()) return;
+    if (!inputText.trim() || isTyping) return;
 
     const userMessage: Message = {
       id: Date.now().toString(),
@@ -64,11 +64,10 @@ const AIAssistant: React.FC<AIAssistantProps> = ({
         }),
       });
 
-      if (!response.ok) {
-        throw new Error("Failed to get AI response");
+      const data = await response.json().catch(() => null);
+      if (!response.ok || typeof data?.response !== "string") {
+        throw new Error(data?.error || "Could not get a Gemini response. Try again shortly.");
       }
-
-      const data = await response.json();
 
       const aiMessage: Message = {
         id: (Date.now() + 1).toString(),
@@ -83,7 +82,7 @@ const AIAssistant: React.FC<AIAssistantProps> = ({
 
       const errorMessage: Message = {
         id: (Date.now() + 1).toString(),
-        text: "Sorry, I'm having trouble responding right now. Please try again in a moment.",
+        text: error instanceof Error ? error.message : "Could not get a Gemini response. Try again shortly.",
         isUser: false,
         timestamp: new Date(),
       };

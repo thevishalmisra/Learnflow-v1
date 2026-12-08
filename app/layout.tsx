@@ -3,11 +3,11 @@ import Link from "next/link";
 import "./globals.css";
 import ThemeToggle from "../components/ThemeToggle";
 import NewsletterSignup from "../components/NewsletterSignup";
+import CopyrightYear from "../components/CopyrightYear";
 import {
   FaGithub,
   FaTwitter,
   FaLinkedin,
-  FaYoutube,
   FaEnvelope,
   FaHeart,
   FaCode,
@@ -86,7 +86,7 @@ export default function RootLayout({ children }: LayoutProps) {
                     </Link>
                   </div>
                   <p className="text-gray-300 text-sm leading-relaxed">
-                    Revolutionizing programming education with ad-free YouTube
+                    Programming education with YouTube
                     integration, real-time code execution, and AI-powered doubt
                     clearing.
                   </p>
@@ -117,15 +117,6 @@ export default function RootLayout({ children }: LayoutProps) {
                       aria-label="LinkedIn"
                     >
                       <FaLinkedin size={20} />
-                    </a>
-                    <a
-                      href="https://www.youtube.com"
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="text-gray-400 hover:text-red-500 transition-colors transform hover:scale-110"
-                      aria-label="YouTube"
-                    >
-                      <FaYoutube size={20} />
                     </a>
                   </div>
                 </div>
@@ -256,7 +247,7 @@ export default function RootLayout({ children }: LayoutProps) {
               <div className="border-t border-gray-800 py-6">
                 <div className="flex flex-col md:flex-row justify-between items-center space-y-4 md:space-y-0">
                   <div className="flex items-center space-x-1 text-gray-400 text-sm">
-                    <span>&copy; 2025 LearnFlow. Made with</span>
+                    <span>&copy; <CopyrightYear buildYear={new Date().getFullYear()} /> LearnFlow. Made with</span>
                     <FaHeart className="text-red-500 animate-pulse" size={12} />
                     <span>By</span>
                     <a href="https://github.com/thevishalmisra">Vishal</a>

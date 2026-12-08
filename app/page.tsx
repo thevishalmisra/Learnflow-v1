@@ -66,7 +66,7 @@ export default function Home() {
               Master programming with our revolutionary learning platform. Watch
               <span className="text-green-600 dark:text-green-300 font-semibold">
                 {" "}
-                ad-free YouTube tutorials
+                YouTube tutorials
               </span>{" "}
               with
               <span className="text-gray-600 dark:text-gray-300 font-semibold">
@@ -204,11 +204,10 @@ export default function Home() {
                 <FaDesktop className="text-2xl text-white" />
               </div>
               <h3 className="text-xl font-semibold mb-4 text-gray-900 dark:text-white">
-                Ad-Free Learning Environment
+                Integrated Learning Workspace
               </h3>
               <p className="text-gray-600 dark:text-gray-300">
-                Zero ads, zero distractions - just pure learning. Focus on code
-                with clean YouTube embeds and uninterrupted tutorials
+                Follow embedded tutorials alongside your code editor.
               </p>
             </div>
 
@@ -365,9 +364,9 @@ export default function Home() {
             Experience the Future of Programming Education
           </h2>
           <p className="text-xl mb-8">
-            Join thousands of learners using our{" "}
+            Learn with our{" "}
             <span className="text-green-300 font-semibold">
-              ad-free YouTube platform
+              YouTube integration
             </span>{" "}
             with
             <span className="text-green-300 font-semibold">
@@ -380,7 +379,7 @@ export default function Home() {
           <div className="flex flex-wrap justify-center gap-4 mb-8">
             <div className="bg-white/10 backdrop-blur-sm rounded-lg px-4 py-2 flex items-center space-x-2">
               <span className="text-green-400">✓</span>
-              <span className="text-sm">Zero ads, zero distractions</span>
+              <span className="text-sm">Embedded video player</span>
             </div>
             <div className="bg-white/10 backdrop-blur-sm rounded-lg px-4 py-2 flex items-center space-x-2">
               <span className="text-green-400">✓</span>
@@ -397,7 +396,7 @@ export default function Home() {
               href="/app-page"
               className="inline-block px-8 py-4 bg-green-600 text-white font-semibold rounded-lg hover:bg-green-700 transition-all duration-300 transform hover:scale-105 shadow-lg"
             >
-              Start Learning Free - No Ads Ever!
+              Start Learning Free
             </Link>
             <Link
               href="/about"

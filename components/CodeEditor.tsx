@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
-import dynamic from "next/dynamic";
+import Editor, { loader, type EditorProps } from "@monaco-editor/react";
 import { CodeExecutionService } from "../services/CodeExecutionService";
 import { languages } from "../constants/languages";
 import { exampleCode } from "../constants/exampleCode";
@@ -10,44 +10,43 @@ import { saveFilesAsZip } from "../utils/zipUtils";
 import "../styles/editor.css";
 import TechIcon from "./TechIcon";
 
-// Import Prettier for code formatting
-import * as prettier from "prettier";
-import prettierPluginBabel from "prettier/plugins/babel";
-import prettierPluginEstree from "prettier/plugins/estree";
-import prettierPluginTypescript from "prettier/plugins/typescript";
-import prettierPluginHtml from "prettier/plugins/html";
-import prettierPluginCss from "prettier/plugins/postcss";
+function MonacoEditor(props: Omit<EditorProps, "onChange"> & {
+  onChange: (value: string) => void;
+}) {
+  const [ready, setReady] = useState(false);
+  const [loadFailed, setLoadFailed] = useState(false);
 
-// Dynamically import Monaco Editor to prevent SSR issues
-const MonacoEditor = dynamic(() => import("react-monaco-editor"), {
-  ssr: false,
-  loading: () => (
-    <div className="flex items-center justify-center h-[500px] bg-gray-100 dark:bg-[#2d2d2d] rounded-lg border">
-      <div className="text-gray-500 dark:text-gray-400">
-        Loading Monaco Editor...
-      </div>
-    </div>
-  ),
-});
+  useEffect(() => {
+    let active = true;
+    // Use Monaco's AMD loader so language workers can resolve their assets.
+    loader.init().then(
+      () => { if (active) setReady(true); },
+      () => { if (active) setLoadFailed(true); },
+    );
+    return () => { active = false; };
+  }, []);
 
-// Configure Monaco Editor for better syntax highlighting
-const configureMonaco = () => {
-  if (typeof window !== "undefined" && (window as any).monaco) {
-    // Set up additional language features
-    const monaco = (window as any).monaco;
-    monaco.languages.typescript.javascriptDefaults.setCompilerOptions({
-      target: monaco.languages.typescript.ScriptTarget.ES2020,
-      allowNonTsExtensions: true,
-    });
-
-    monaco.languages.typescript.typescriptDefaults.setCompilerOptions({
-      target: monaco.languages.typescript.ScriptTarget.ES2020,
-      allowNonTsExtensions: true,
-    });
+  if (ready) {
+    return <Editor {...props} onChange={(value) => props.onChange(value ?? "")} />;
   }
-};
+
+  return (
+    <>
+      {loadFailed && <p role="status">Monaco could not load. You can keep editing in the basic editor.</p>}
+      <textarea
+        aria-label={`${props.language ?? "Code"} editor`}
+        className="block w-full rounded-lg border border-gray-300 bg-white p-3 font-mono text-gray-900 dark:border-gray-600 dark:bg-gray-900 dark:text-white"
+        style={{ height: props.height, fontSize: props.options?.fontSize }}
+        value={props.value ?? ""}
+        onChange={(event) => props.onChange(event.target.value)}
+        spellCheck={false}
+      />
+    </>
+  );
+}
 
 interface CodeEditorProps {
+  initialLanguage?: string;
   code: string;
   setCode: React.Dispatch<React.SetStateAction<string>>;
   onOutputChange?: (output: string) => void;
@@ -57,6 +56,7 @@ interface CodeEditorProps {
 }
 
 const CodeEditor: React.FC<CodeEditorProps> = ({
+  initialLanguage = "javascript",
   code,
   setCode,
   onOutputChange,
@@ -64,7 +64,7 @@ const CodeEditor: React.FC<CodeEditorProps> = ({
   onLanguageChange,
   isDarkMode,
 }) => {
-  const [language, setLanguage] = useState<string>("javascript");
+  const [language, setLanguage] = useState(initialLanguage);
   const [isExecuting, setIsExecuting] = useState(false);
   const [fontSize, setFontSize] = useState(14);
   const [showLineNumbers, setShowLineNumbers] = useState(true);
@@ -103,6 +103,7 @@ const CodeEditor: React.FC<CodeEditorProps> = ({
   // Map our language IDs to Monaco Editor language IDs
   const getMonacoLanguage = (lang: string): string => {
     const languageMap: Record<string, string> = {
+      javascript: "javascript",
       python: "python",
       typescript: "typescript",
       java: "java",
@@ -112,7 +113,7 @@ const CodeEditor: React.FC<CodeEditorProps> = ({
       go: "go",
       rust: "rust",
     };
-    return languageMap[lang] || "python";
+    return languageMap[lang] || "plaintext";
   };
 
   // Load example code when language changes
@@ -121,15 +122,6 @@ const CodeEditor: React.FC<CodeEditorProps> = ({
       setCode(exampleCode[language as keyof typeof exampleCode]);
     }
   }, [language, setCode]);
-
-  // Configure Monaco Editor when component mounts
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      configureMonaco();
-    }, 100);
-
-    return () => clearTimeout(timer);
-  }, []);
 
   // Notify parent component of language change
   useEffect(() => {
@@ -159,34 +151,23 @@ const CodeEditor: React.FC<CodeEditorProps> = ({
   };
 
   const handleFormatCode = async () => {
+    if (language !== "typescript") return;
     try {
-      let formattedCode = code;
-
-      const prettierConfig = {
+      const [prettier, parser, estree] = await Promise.all([
+        import("prettier/standalone"),
+        import("prettier/plugins/typescript"),
+        import("prettier/plugins/estree"),
+      ]);
+      const formattedCode = await prettier.format(code, {
         semi: true,
         singleQuote: true,
         tabWidth: 2,
-        trailingComma: "es5" as const,
+        trailingComma: "es5",
         printWidth: 80,
-      };
-
-      const formatters: Record<string, () => Promise<string>> = {
-        typescript: async () =>
-          await prettier.format(code, {
-            ...prettierConfig,
-            parser: "typescript",
-            plugins: [
-              prettierPluginBabel,
-              prettierPluginEstree,
-              prettierPluginTypescript,
-            ],
-          }),
-      };
-
-      if (formatters[language]) {
-        formattedCode = await formatters[language]();
-        setCode(formattedCode);
-      }
+        parser: "typescript",
+        plugins: [parser.default, estree.default],
+      });
+      setCode((latest) => latest === code ? formattedCode : latest);
     } catch (error) {
       console.error("Format error:", error);
     }
@@ -395,7 +376,7 @@ const CodeEditor: React.FC<CodeEditorProps> = ({
                   width="100%"
                   height="450px"
                   language="html"
-                  theme={isDarkMode ? "vs-dark" : "vs-light"}
+                  theme={isDarkMode ? "vs-dark" : "vs"}
                   value={webHtml}
                   onChange={setWebHtml}
                   options={{
@@ -413,7 +394,7 @@ const CodeEditor: React.FC<CodeEditorProps> = ({
                   width="100%"
                   height="450px"
                   language="css"
-                  theme={isDarkMode ? "vs-dark" : "vs-light"}
+                  theme={isDarkMode ? "vs-dark" : "vs"}
                   value={webCss}
                   onChange={setWebCss}
                   options={{
@@ -431,7 +412,7 @@ const CodeEditor: React.FC<CodeEditorProps> = ({
                   width="100%"
                   height="450px"
                   language="javascript"
-                  theme={isDarkMode ? "vs-dark" : "vs-light"}
+                  theme={isDarkMode ? "vs-dark" : "vs"}
                   value={webJs}
                   onChange={setWebJs}
                   options={{
@@ -448,7 +429,7 @@ const CodeEditor: React.FC<CodeEditorProps> = ({
             width="100%"
             height="450px"
             language={getMonacoLanguage(language)}
-            theme={isDarkMode ? "vs-dark" : "vs-light"}
+            theme={isDarkMode ? "vs-dark" : "vs"}
             value={code}
             onChange={setCode}
             options={{

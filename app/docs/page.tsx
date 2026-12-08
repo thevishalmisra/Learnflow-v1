@@ -393,8 +393,7 @@ int main() {
             </h2>
             <div className="prose dark:prose-invert max-w-none">
               <p className="text-gray-600 dark:text-gray-300 mb-4">
-                LearnFlow seamlessly integrates with YouTube to provide an
-                ad-free, distraction-free learning experience.
+                Paste a YouTube tutorial URL to watch it alongside your code.
               </p>
               <div className="bg-gray-50 dark:bg-gray-900 rounded-lg p-4 mb-4">
                 <h4 className="font-semibold text-gray-900 dark:text-white mb-2">
@@ -410,7 +409,6 @@ int main() {
                 Features:
               </h4>
               <ul className="text-gray-600 dark:text-gray-300 space-y-1">
-                <li>• Ad-free video playback</li>
                 <li>• Standard video controls (play, pause, seek)</li>
                 <li>• Speed adjustment</li>
                 <li>• Fullscreen mode</li>

@@ -111,9 +111,8 @@ export default function Privacy() {
               </h2>
               <div className="text-gray-600 dark:text-gray-300 space-y-2">
                 <p>
-                  <strong>Ad-Free Experience:</strong> We embed YouTube videos
-                  without ads or tracking cookies from YouTube's advertising
-                  network.
+                  <strong>Embedded playback:</strong> YouTube controls playback
+                  and advertising in its embedded player.
                 </p>
                 <p>
                   <strong>No Personal Data to YouTube:</strong> We don't share

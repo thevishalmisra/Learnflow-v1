@@ -77,7 +77,7 @@ export default function Terms() {
                 <p>LearnFlow provides:</p>
                 <ul className="space-y-1 ml-4">
                   <li>
-                    • Ad-free YouTube video integration for programming
+                    • Embedded YouTube video playback for programming
                     tutorials
                   </li>
                   <li>• Online code editor with real-time execution</li>

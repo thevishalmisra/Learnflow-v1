@@ -27,11 +27,12 @@
     ]
   },
   "include": [
+    ".next/dev/types/**/*.ts",
+    ".next/types/**/*.ts",
     "app",
     "components",
     "types",
-    ".next/types/**/*.ts",
-    ".next/dev/types/**/*.ts"
+    ".next-dev/types/**/*.ts"
   ],
   "exclude": [
     "node_modules"

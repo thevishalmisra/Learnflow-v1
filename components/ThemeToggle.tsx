@@ -10,15 +10,23 @@ const ThemeToggle: React.FC<ThemeToggleProps> = ({ onThemeChange }) => {
   const [darkMode, setDarkMode] = useState(false);
 
   useEffect(() => {
-    const isDark = localStorage.getItem("darkMode") === "true";
-    setDarkMode(isDark);
-    if (isDark) {
-      document.documentElement.classList.add("dark");
+    const applyTheme = (isDark: boolean) => {
+      document.documentElement.classList.toggle("dark", isDark);
+      setDarkMode(isDark);
+      onThemeChange?.(isDark);
+    };
+    try {
+      applyTheme(localStorage.getItem("darkMode") === "true");
+    } catch {
+      applyTheme(document.documentElement.classList.contains("dark"));
     }
-    // Notify parent of initial theme state
-    if (onThemeChange) {
-      onThemeChange(isDark);
-    }
+    const syncTheme = (event: StorageEvent) => {
+      if (event.key === "darkMode" || event.key === null) {
+        applyTheme(event.newValue === "true");
+      }
+    };
+    window.addEventListener("storage", syncTheme);
+    return () => window.removeEventListener("storage", syncTheme);
   }, [onThemeChange]);
 
   useEffect(() => {
@@ -37,12 +45,11 @@ const ThemeToggle: React.FC<ThemeToggleProps> = ({ onThemeChange }) => {
   const toggleDarkMode = () => {
     const newDarkMode = !darkMode;
     setDarkMode(newDarkMode);
-    localStorage.setItem("darkMode", newDarkMode.toString());
-
-    if (newDarkMode) {
-      document.documentElement.classList.add("dark");
-    } else {
-      document.documentElement.classList.remove("dark");
+    document.documentElement.classList.toggle("dark", newDarkMode);
+    try {
+      localStorage.setItem("darkMode", newDarkMode.toString());
+    } catch {
+      // The active theme still works when storage is disabled.
     }
 
     // Notify parent of theme change
@@ -53,7 +60,9 @@ const ThemeToggle: React.FC<ThemeToggleProps> = ({ onThemeChange }) => {
 
   return (
     <button
+      type="button"
       onClick={toggleDarkMode}
+      aria-pressed={darkMode}
       className="p-2 rounded-lg bg-gray-200 dark:bg-gray-700 text-gray-800 dark:text-gray-200 hover:bg-gray-300 dark:hover:bg-gray-600 transition-colors duration-500 focus:outline-none focus:ring-2 focus:ring-blue-400"
       aria-label="Toggle dark mode"
     >

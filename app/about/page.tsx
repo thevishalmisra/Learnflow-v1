@@ -126,17 +126,16 @@ export default function About() {
             {" "}
             <h3 className="text-2xl font-semibold text-gray-900 dark:text-white mb-6 flex items-center justify-center">
               <FaYoutube className="text-red-500 mr-3" />
-              Ad-Free YouTube Experience
+              YouTube Tutorial Player
             </h3>
             <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
               <div className="bg-white dark:bg-gray-800 p-6 rounded-lg border border-gray-200 dark:border-gray-700 transition-all duration-300 hover:scale-105 hover:shadow-xl hover:border-green-300 dark:hover:border-green-600 group">
                 <FaShieldAlt className="text-green-500 text-2xl mb-3 transition-transform duration-300 group-hover:scale-110" />
                 <h4 className="font-semibold text-gray-900 dark:text-white mb-2">
-                  Zero Distractions
+                  Embedded Playback
                 </h4>
                 <p className="text-gray-600 dark:text-gray-300 text-sm">
-                  YouTube integration with embedded videos - no separate tabs or
-                  ads interrupting your focus.
+                  Open a YouTube tutorial directly in the learning workspace.
                 </p>
               </div>
               <div className="bg-white dark:bg-gray-800 p-6 rounded-lg border border-gray-200 dark:border-gray-700 transition-all duration-300 hover:scale-105 hover:shadow-xl hover:border-green-300 dark:hover:border-green-600 group">

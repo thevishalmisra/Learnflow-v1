@@ -1,41 +1,50 @@
 "use client";
 
-import React from "react";
+import React, { useEffect, useRef } from "react";
+import { getYouTubeVideoId, loadYouTubeApi, type VideoControls } from "../utils/youtube";
 
 interface VideoPlayerProps {
   url: string;
+  onControlsChange?: (controls: VideoControls | null) => void;
 }
 
-const VideoPlayer: React.FC<VideoPlayerProps> = ({ url }) => {
-  const getYouTubeEmbedUrl = (url: string) => {
-    const regExp =
-      /^.*(youtu.be\/|v\/|u\/\w\/|embed\/|watch\?v=|&v=)([^#&?]*).*/;
-    const match = url.match(regExp);
-    if (match && match[2].length === 11) {
-      // Enhanced YouTube embed URL with additional parameters for learning optimization
-      const origin =
-        typeof window !== "undefined"
-          ? window.location.origin
-          : "https://localhost:3001";
-      return `https://www.youtube.com/embed/${match[2]}?rel=0&modestbranding=1&fs=1&cc_load_policy=1&iv_load_policy=3&showinfo=0&controls=1&disablekb=0&enablejsapi=1&origin=${origin}`;
-    }
-    return url;
-  };
+const VideoPlayer: React.FC<VideoPlayerProps> = ({ url, onControlsChange }) => {
+  const videoId = getYouTubeVideoId(url);
+  const host = useRef<HTMLDivElement>(null);
 
-  // Check if URL is empty or invalid
-  const isValidYouTubeUrl = url && url.trim() && url.includes("youtube");
+  useEffect(() => {
+    const container = host.current;
+    if (!videoId || !container) return;
+    let active = true;
+    let player: { destroy: () => void } | undefined;
+    const iframe = document.createElement("iframe");
+    const params = new URLSearchParams({ enablejsapi: "1", origin: window.location.origin, rel: "0", cc_load_policy: "1" });
+    iframe.src = `https://www.youtube.com/embed/${videoId}?${params}`;
+    iframe.title = "LearnFlow YouTube video player";
+    iframe.className = "absolute inset-0 h-full w-full border-0";
+    iframe.allow = "accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture; web-share";
+    iframe.allowFullscreen = true;
+    container.append(iframe);
+    loadYouTubeApi().then(({ Player }) => {
+      if (!active) return;
+      player = new Player(iframe, {
+        events: { onReady: ({ target }) => { if (active) onControlsChange?.(target); } },
+      });
+    }).catch(() => {
+      // The embedded video and manual timestamps still work without the API.
+    });
+    return () => {
+      active = false;
+      onControlsChange?.(null);
+      player?.destroy();
+      iframe.remove();
+    };
+  }, [videoId, onControlsChange]);
 
   return (
     <div className="w-full h-full relative bg-gray-100 dark:bg-gray-800 rounded-lg overflow-hidden shadow-2xl">
-      {isValidYouTubeUrl ? (
-        <iframe
-          src={getYouTubeEmbedUrl(url)}
-          title="LearnFlow Video Player - Distraction-Free Learning"
-          className="w-full h-full absolute top-0 left-0 rounded-lg"
-          frameBorder="0"
-          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-          allowFullScreen
-        />
+      {videoId ? (
+        <div ref={host} className="absolute inset-0" />
       ) : (
         // YouTube logo placeholder when no URL is entered
         <div className="w-full h-full flex flex-col items-center justify-center bg-gradient-to-br from-red-500 to-red-600 text-white">

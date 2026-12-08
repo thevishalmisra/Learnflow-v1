@@ -1,4 +1,5 @@
 import React from "react";
+import Image from "next/image";
 
 interface TechIconProps {
   lang: string;
@@ -26,11 +27,12 @@ const TechIcon: React.FC<TechIconProps> = ({
 }) => {
   const src = iconMap[lang] || "/assets/learnflowlogo.png";
   return (
-    <img
+    <Image
       src={src}
       alt={lang + " logo"}
       width={size}
       height={size}
+      unoptimized
       className={className + " inline align-middle"}
       style={{ display: "inline-block", verticalAlign: "middle" }}
     />
