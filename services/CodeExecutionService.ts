@@ -427,52 +427,20 @@ sys.stderr = io.StringIO()
     code: string,
     languageId: number,
     stdin?: string,
-    expectedOutput?: string,
+    _expectedOutput?: string,
   ): Promise<string> {
     try {
-      // Use only RapidAPI Judge0
-      const apiUrl =
-        process.env.NEXT_PUBLIC_JUDGE0_API_URL ||
-        "https://judge0-ce.p.rapidapi.com";
-      const apiKey = process.env.NEXT_PUBLIC_JUDGE0_API_KEY;
-      const apiHost =
-        process.env.NEXT_PUBLIC_JUDGE0_API_HOST || "judge0-ce.p.rapidapi.com";
-
-      if (!apiKey) {
-        return `❌ Configuration Error: Judge0 API key not configured
-
-To fix this:
-1. Sign up at https://rapidapi.com/judge0-official/api/judge0-ce
-2. Get your API key
-3. Add NEXT_PUBLIC_JUDGE0_API_KEY=your_api_key to your .env.local file
-
-Your code:
-${code}`;
-      }
-
-      // Execute using RapidAPI only
-      return await this.tryJudge0Execution(code, languageId, {
-        apiUrl,
-        apiKey: apiKey || null,
-        apiHost,
-        isRapidAPI: true,
-        stdin,
-        expectedOutput,
+      const response = await fetch("/api/execute", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ code, languageId, stdin }),
       });
-    } catch (error) {
-      if (error instanceof Error && error.message.includes("fetch")) {
-        return `❌ Network Error: Unable to connect to Judge0 RapidAPI
-
-Error: ${error.message}
-
-Please check:
-1. Your internet connection
-2. API key is valid
-3. Try again in a few minutes
-
-Your code:
-${code}`;
+      const result = await response.json();
+      if (!response.ok || typeof result.output !== "string") {
+        return `❌ Execution Error: ${result.error || "Code execution failed."}`;
       }
+      return result.output;
+    } catch (error) {
       return `❌ Execution Error: ${error instanceof Error ? error.message : String(error)}`;
     }
   }
