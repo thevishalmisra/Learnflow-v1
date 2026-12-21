@@ -4,8 +4,9 @@ import { useEffect, useState } from "react";
 import type { VideoControls } from "../utils/youtube";
 
 type Note = { id: string; seconds: number; text: string };
-type SavedNotes = { notes: Note[]; summary: string };
-const empty = { notes: [], summary: "" };
+type Bookmark = { id: string; seconds: number };
+type SavedNotes = { notes: Note[]; bookmarks: Bookmark[]; summary: string };
+const empty: SavedNotes = { notes: [], bookmarks: [], summary: "" };
 const control = "rounded-md border border-gray-300 px-3 py-2 text-sm font-medium hover:bg-gray-100 disabled:opacity-50 dark:border-gray-600 dark:hover:bg-gray-700";
 
 function formatTime(seconds: number) {
@@ -30,6 +31,14 @@ function isNote(value: unknown): value is Note {
     typeof note.seconds === "number" && Number.isSafeInteger(note.seconds) && note.seconds >= 0;
 }
 
+function isBookmark(value: unknown): value is Bookmark {
+  if (!value || typeof value !== "object") return false;
+  const bookmark = value as Partial<Bookmark>;
+  return typeof bookmark.id === "string" &&
+    typeof bookmark.seconds === "number" &&
+    Number.isSafeInteger(bookmark.seconds) && bookmark.seconds >= 0;
+}
+
 export default function SmartNotes({ videoId, controls }: {
   videoId: string;
   controls: VideoControls | null;
@@ -51,7 +60,11 @@ export default function SmartNotes({ videoId, controls }: {
       const raw = localStorage.getItem(storageKey);
       const data = raw ? JSON.parse(raw) : null;
       if (Array.isArray(data?.notes)) {
-        setSaved({ notes: data.notes.filter(isNote), summary: typeof data.summary === "string" ? data.summary : "" });
+        setSaved({
+          notes: data.notes.filter(isNote),
+          bookmarks: Array.isArray(data.bookmarks) ? data.bookmarks.filter(isBookmark) : [],
+          summary: typeof data.summary === "string" ? data.summary : "",
+        });
       }
     } catch {
       setStorageError(true);
@@ -87,9 +100,27 @@ export default function SmartNotes({ videoId, controls }: {
     }
     const note = { id: editing ?? crypto.randomUUID(), seconds: Math.floor(time), text: draft.trim() };
     const notes = saved.notes.filter(({ id }) => id !== note.id).concat(note).sort((a, b) => a.seconds - b.seconds);
-    save({ notes, summary: "" });
+    save({ ...saved, notes, summary: "" });
     setError("");
     clearDraft();
+  }
+
+  function addBookmark() {
+    const time = controls?.getCurrentTime();
+    if (time == null || !Number.isFinite(time) || time < 0) {
+      setError("Wait for the video player to connect before adding a bookmark.");
+      return;
+    }
+    const seconds = Math.floor(time);
+    if (saved.bookmarks.some((bookmark) => bookmark.seconds === seconds)) {
+      setError(`A bookmark already exists at ${formatTime(seconds)}.`);
+      return;
+    }
+    const bookmarks = saved.bookmarks
+      .concat({ id: crypto.randomUUID(), seconds })
+      .sort((a, b) => a.seconds - b.seconds);
+    save({ ...saved, bookmarks });
+    setError("");
   }
 
   async function downloadPdf() {
@@ -140,7 +171,12 @@ export default function SmartNotes({ videoId, controls }: {
 
   return (
     <section className="space-y-4 rounded-lg bg-white p-6 text-gray-900 shadow-lg dark:bg-gray-800 dark:text-gray-100">
-      <h2 className="text-xl font-semibold">Smart Notes</h2>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2 className="text-xl font-semibold">Smart Notes</h2>
+        <button type="button" className={control} disabled={!loaded || !controls} onClick={addBookmark}>
+          🔖 Bookmark current time
+        </button>
+      </div>
       <form className="space-y-3" onSubmit={saveNote}>
         <label className="block text-sm font-medium">Note
           <textarea required maxLength={4000} rows={3} value={draft} onChange={(event) => setDraft(event.target.value)}
@@ -158,6 +194,38 @@ export default function SmartNotes({ videoId, controls }: {
       </form>
       {storageError && <p role="status" className="text-sm">Browser storage is unavailable. Export your notes to keep a copy.</p>}
       {error && <p role="alert" className="text-sm text-red-700 dark:text-red-300">{error}</p>}
+      {saved.bookmarks.length > 0 && (
+        <div className="space-y-2">
+          <h3 className="font-semibold">Bookmarks</h3>
+          <ul className="flex flex-wrap gap-2">
+            {saved.bookmarks.map((bookmark) => (
+              <li key={bookmark.id} className="flex items-center overflow-hidden rounded-md border border-amber-300 bg-amber-50 dark:border-amber-700 dark:bg-amber-950/30">
+                <a
+                  href={`https://www.youtube.com/watch?v=${videoId}&t=${bookmark.seconds}s`}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="px-3 py-2 font-mono text-sm font-semibold text-amber-800 hover:bg-amber-100 dark:text-amber-200 dark:hover:bg-amber-900/50"
+                  onClick={(event) => {
+                    if (!controls || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+                    controls.seekTo(bookmark.seconds, true);
+                    event.preventDefault();
+                  }}
+                >
+                  🔖 {formatTime(bookmark.seconds)}
+                </a>
+                <button
+                  type="button"
+                  aria-label={`Delete bookmark at ${formatTime(bookmark.seconds)}`}
+                  className="border-l border-amber-300 px-3 py-2 text-amber-800 hover:bg-amber-100 dark:border-amber-700 dark:text-amber-200 dark:hover:bg-amber-900/50"
+                  onClick={() => save({ ...saved, bookmarks: saved.bookmarks.filter(({ id }) => id !== bookmark.id) })}
+                >
+                  ×
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
       {saved.notes.length > 0 && (
         <>
           <ul className="space-y-3">
@@ -180,7 +248,7 @@ export default function SmartNotes({ videoId, controls }: {
                   }}>Edit</button>
                   <button type="button" disabled={summarizing} className={control} onClick={() => {
                     if (editing === note.id) clearDraft();
-                    save({ notes: saved.notes.filter(({ id }) => id !== note.id), summary: "" });
+                    save({ ...saved, notes: saved.notes.filter(({ id }) => id !== note.id), summary: "" });
                   }}>Delete</button>
                 </div>
               </li>
