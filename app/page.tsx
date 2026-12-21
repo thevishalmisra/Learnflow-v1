@@ -256,7 +256,7 @@ export default function Home() {
       </section>
 
       {/* Supported Languages */}
-      <section className="py-20 bg-gray-50 dark:bg-gray-800">
+      <section id="courses" className="scroll-mt-20 py-20 bg-gray-50 dark:bg-gray-800">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center mb-16">
             <h2 className="text-4xl font-bold text-gray-900 dark:text-white mb-4">
@@ -285,9 +285,11 @@ export default function Home() {
               { lang: "php", name: "PHP", desc: "Web Backend" },
               { lang: "web", name: "HTML/CSS", desc: "Web Design" },
             ].map((item, index) => (
-              <div
+              <Link
                 key={item.lang}
-                className={`group text-center p-6 bg-white dark:bg-gray-800 rounded-xl shadow-lg hover:shadow-2xl transform transition-all duration-300 hover:scale-105 border border-gray-200 dark:border-gray-700 animate-fade-in-up delay-${index}`}
+                href={`/courses/${item.lang}`}
+                aria-label={`Learn ${item.name}`}
+                className={`group block text-center p-6 bg-white dark:bg-gray-800 rounded-xl shadow-lg hover:shadow-2xl transform transition-all duration-300 hover:-translate-y-1 hover:scale-105 border border-gray-200 dark:border-gray-700 focus:outline-none focus-visible:ring-4 focus-visible:ring-green-500/50 animate-fade-in-up delay-${index}`}
               >
                 <div className="w-16 h-16 mx-auto mb-4 p-2 bg-green-50  rounded-xl transition-transform duration-300">
                   <TechIcon
@@ -302,7 +304,10 @@ export default function Home() {
                 <p className="text-sm text-gray-600 dark:text-gray-400">
                   {item.desc}
                 </p>
-              </div>
+                <span className="mt-3 inline-block text-sm font-semibold text-green-700 opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100 dark:text-green-300">
+                  View tutorial →
+                </span>
+              </Link>
             ))}
           </div>
 
