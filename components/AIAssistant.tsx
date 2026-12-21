@@ -6,7 +6,7 @@ interface Message {
   id: string;
   text: string;
   isUser: boolean;
-  timestamp: Date;
+  timestamp: Date | null;
 }
 
 interface AIAssistantProps {
@@ -29,7 +29,9 @@ const AIAssistant: React.FC<AIAssistantProps> = ({
       id: "1",
       text: "👋 Hi! I'm your AI programming mentor powered by Gemini!\n\nI can help you with:\n• Code explanations and debugging\n• Programming concepts and best practices\n• Connecting video lessons to your code\n• Error analysis and solutions\n• Performance improvements\n\nWhat would you like to learn or understand better?",
       isUser: false,
-      timestamp: new Date(),
+      // Keep the server and browser's first render identical. Messages created
+      // after hydration receive a real timestamp below.
+      timestamp: null,
     },
   ]);
 
@@ -134,11 +136,13 @@ const AIAssistant: React.FC<AIAssistantProps> = ({
               }`}
             >
               <p className="whitespace-pre-wrap text-sm">{message.text}</p>
-              <p
-                className={`text-xs mt-1 ${message.isUser ? "text-blue-100" : "text-gray-500"}`}
-              >
-                {message.timestamp.toLocaleTimeString()}
-              </p>
+              {message.timestamp && (
+                <p
+                  className={`text-xs mt-1 ${message.isUser ? "text-blue-100" : "text-gray-500"}`}
+                >
+                  {message.timestamp.toLocaleTimeString()}
+                </p>
+              )}
             </div>
           </div>
         ))}{" "}
