@@ -4,7 +4,11 @@ export const runtime = "nodejs";
 
 const MAX_CODE_LENGTH = 50_000;
 const MAX_STDIN_LENGTH = 10_000;
-const ALLOWED_LANGUAGE_IDS = new Set([54, 60, 62, 68, 73, 74]);
+const MAX_OUTPUT_LENGTH = 20_000;
+const RATE_LIMIT = 15;
+const RATE_WINDOW_MS = 60_000;
+const ALLOWED_LANGUAGE_IDS = new Set([50, 54, 60, 62, 68, 71, 73, 74]);
+const requests = new Map<string, { count: number; resetAt: number }>();
 
 type Judge0Result = {
   token?: string;
@@ -22,6 +26,12 @@ function decode(value?: string | null) {
   return Buffer.from(value, "base64").toString("utf8");
 }
 
+function limitOutput(value: string) {
+  return value.length > MAX_OUTPUT_LENGTH
+    ? `${value.slice(0, MAX_OUTPUT_LENGTH)}\n\n… Output truncated at ${MAX_OUTPUT_LENGTH.toLocaleString()} characters.`
+    : value;
+}
+
 function formatResult(result: Judge0Result) {
   const statusId = result.status?.id;
   const stdout = decode(result.stdout);
@@ -33,13 +43,31 @@ function formatResult(result: Judge0Result) {
       : statusId === 6
         ? "Compilation Error"
         : result.status?.description || "Execution Error";
-    return `❌ ${label}${error ? `:\n${error}` : ""}`;
+    return limitOutput(`❌ ${label}${error ? `:\n${error}` : ""}`);
   }
 
   const output = [stdout ? `Output:\n${stdout}` : "Code executed successfully (no output)"];
   if (result.time) output.push(`Execution Time: ${result.time} seconds`);
   if (result.memory) output.push(`Memory Usage: ${result.memory} KB`);
-  return output.join("\n");
+  const formatted = output.join("\n");
+  return limitOutput(formatted);
+}
+
+function getClientId(request: NextRequest) {
+  return request.headers.get("x-forwarded-for")?.split(",")[0]?.trim()
+    || request.headers.get("x-real-ip")
+    || "local";
+}
+
+function isRateLimited(clientId: string) {
+  const now = Date.now();
+  const current = requests.get(clientId);
+  if (!current || current.resetAt <= now) {
+    requests.set(clientId, { count: 1, resetAt: now + RATE_WINDOW_MS });
+    return false;
+  }
+  current.count += 1;
+  return current.count > RATE_LIMIT;
 }
 
 async function readJudge0Response(response: Response) {
@@ -51,7 +79,11 @@ async function readJudge0Response(response: Response) {
     throw new Error("Judge0 returned an invalid response.");
   }
   if (!response.ok) {
-    throw new Error(data.error || data.message || `Judge0 request failed (${response.status}).`);
+    if (response.status === 429) throw new Error("The execution service is busy. Try again shortly.");
+    if (response.status === 401 || response.status === 403) {
+      throw new Error("The execution service is not configured correctly.");
+    }
+    throw new Error("The execution service is temporarily unavailable.");
   }
   return data;
 }
@@ -68,7 +100,18 @@ export async function POST(request: NextRequest) {
     );
   }
 
+  if (isRateLimited(getClientId(request))) {
+    return NextResponse.json(
+      { error: "Too many executions. Wait a minute and try again." },
+      { status: 429, headers: { "Retry-After": "60" } },
+    );
+  }
+
   try {
+    const contentLength = Number(request.headers.get("content-length") || 0);
+    if (contentLength > MAX_CODE_LENGTH + MAX_STDIN_LENGTH + 5_000) {
+      return NextResponse.json({ error: "Execution request is too large." }, { status: 413 });
+    }
     const body = await request.json();
     const { code, languageId, stdin = "" } = body ?? {};
 
@@ -85,6 +128,11 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "Program input is too large." }, { status: 413 });
     }
 
+    const parsedApiUrl = new URL(apiUrl);
+    if (parsedApiUrl.protocol !== "https:") {
+      throw new Error("Judge0 API URL must use HTTPS.");
+    }
+
     const headers = {
       "Content-Type": "application/json",
       "X-RapidAPI-Key": apiKey,
@@ -94,6 +142,9 @@ export async function POST(request: NextRequest) {
       source_code: Buffer.from(code, "utf8").toString("base64"),
       language_id: languageId,
       stdin: Buffer.from(stdin, "utf8").toString("base64"),
+      cpu_time_limit: 5,
+      wall_time_limit: 10,
+      max_file_size: 10_240,
     };
     if (languageId === 62) {
       const className = code.match(/public\s+class\s+([A-Za-z_][A-Za-z0-9_]*)/)?.[1];
@@ -106,7 +157,7 @@ export async function POST(request: NextRequest) {
         method: "POST",
         headers,
         body: JSON.stringify(submission),
-        signal: AbortSignal.timeout(20_000),
+        signal: AbortSignal.any([request.signal, AbortSignal.timeout(20_000)]),
         cache: "no-store",
       },
     ));
@@ -117,7 +168,11 @@ export async function POST(request: NextRequest) {
         await new Promise((resolve) => setTimeout(resolve, 750));
         result = await readJudge0Response(await fetch(
           `${apiUrl}/submissions/${encodeURIComponent(token)}?base64_encoded=true`,
-          { headers, signal: AbortSignal.timeout(10_000), cache: "no-store" },
+          {
+            headers,
+            signal: AbortSignal.any([request.signal, AbortSignal.timeout(10_000)]),
+            cache: "no-store",
+          },
         ));
         if ((result.status?.id ?? 0) > 2) break;
       }

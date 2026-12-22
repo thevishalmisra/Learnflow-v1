@@ -15,6 +15,49 @@ const lessons: Record<string, { code: string; explanation: string }> = {
   web: { code: '<!doctype html>\n<html lang="en">\n<head>\n  <title>My first page</title>\n  <style>h1 { color: seagreen; }</style>\n</head>\n<body>\n  <h1>LearnFlow</h1>\n</body>\n</html>', explanation: "The h1 element creates a heading. The CSS rule in the style element sets its color." },
 };
 
+const references: Record<string, { gfg: string; w3schools: string }> = {
+  python: {
+    gfg: "https://www.geeksforgeeks.org/python/python-programming-language-tutorial/",
+    w3schools: "https://www.w3schools.com/python/",
+  },
+  javascript: {
+    gfg: "https://www.geeksforgeeks.org/javascript/javascript-tutorial/",
+    w3schools: "https://www.w3schools.com/js/",
+  },
+  typescript: {
+    gfg: "https://www.geeksforgeeks.org/typescript/typescript-tutorial/",
+    w3schools: "https://www.w3schools.com/typescript/",
+  },
+  java: {
+    gfg: "https://www.geeksforgeeks.org/java/java/",
+    w3schools: "https://www.w3schools.com/java/",
+  },
+  c: {
+    gfg: "https://www.geeksforgeeks.org/c/c-programming-language/",
+    w3schools: "https://www.w3schools.com/c/",
+  },
+  cpp: {
+    gfg: "https://www.geeksforgeeks.org/cpp/c-plus-plus/",
+    w3schools: "https://www.w3schools.com/cpp/",
+  },
+  rust: {
+    gfg: "https://www.geeksforgeeks.org/rust/rust-programming-language/",
+    w3schools: "https://www.w3schools.com/rust/",
+  },
+  go: {
+    gfg: "https://www.geeksforgeeks.org/go-language/golang-tutorial-learn-go-programming-language/",
+    w3schools: "https://www.w3schools.com/go/",
+  },
+  php: {
+    gfg: "https://www.geeksforgeeks.org/php/php-tutorial/",
+    w3schools: "https://www.w3schools.com/php/",
+  },
+  web: {
+    gfg: "https://www.geeksforgeeks.org/html/html-tutorial/",
+    w3schools: "https://www.w3schools.com/html/",
+  },
+};
+
 export function generateStaticParams() {
   return languages.map(({ id }) => ({ language: id }));
 }
@@ -24,6 +67,7 @@ export default async function CoursePage({ params }: { params: Promise<{ languag
   const track = languages.find(({ id }) => id === language);
   if (!track) notFound();
   const lesson = lessons[track.id];
+  const reference = references[track.id];
 
   return (
     <article className="mx-auto max-w-3xl space-y-6 px-4 py-12 text-gray-900 dark:text-gray-100">
@@ -39,6 +83,30 @@ export default async function CoursePage({ params }: { params: Promise<{ languag
       <Link href={`/app-page?language=${track.id}`} className="inline-block rounded-lg bg-green-700 px-5 py-2.5 font-semibold text-white hover:bg-green-800">
         Practice in the workspace
       </Link>
+      <section className="rounded-xl border border-gray-200 bg-white p-6 shadow-sm dark:border-gray-700 dark:bg-gray-800">
+        <h2 className="text-2xl font-semibold">Continue learning</h2>
+        <p className="mt-2 text-gray-600 dark:text-gray-300">
+          Explore these external tutorials for detailed explanations, examples, and exercises.
+        </p>
+        <div className="mt-4 flex flex-wrap gap-3">
+          <a
+            href={reference.gfg}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="rounded-lg bg-green-700 px-5 py-2.5 font-semibold text-white hover:bg-green-800 focus:outline-none focus-visible:ring-4 focus-visible:ring-green-500/50"
+          >
+            Learn on GeeksforGeeks ↗
+          </a>
+          <a
+            href={reference.w3schools}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="rounded-lg border border-green-700 px-5 py-2.5 font-semibold text-green-800 hover:bg-green-50 focus:outline-none focus-visible:ring-4 focus-visible:ring-green-500/50 dark:border-green-400 dark:text-green-300 dark:hover:bg-gray-700"
+          >
+            Learn on W3Schools ↗
+          </a>
+        </div>
+      </section>
     </article>
   );
 }

@@ -71,26 +71,32 @@ export class CodeExecutionService {
     return this.pyodideLoading;
   }
 
-  public async executeCode(code: string, language: string): Promise<string> {
+  public async executeCode(
+    code: string,
+    language: string,
+    stdin = "",
+    signal?: AbortSignal,
+  ): Promise<string> {
     try {
       switch (language) {
         case "javascript":
           return this.executeJavaScript(code);
         case "typescript":
-          return this.executeJavaScript(code); // Browser only
+          return await this.executeWithJudge0(code, 74, stdin, signal);
         case "python":
-          return await this.executePython(code);
+          return await this.executeWithJudge0(code, 71, stdin, signal);
         case "java":
-          return await this.executeJava(code);
+          return await this.executeWithJudge0(code, 62, stdin, signal);
         case "cpp":
+          return await this.executeWithJudge0(code, 54, stdin, signal);
         case "c":
-          return await this.executeCPlusPlus(code);
+          return await this.executeWithJudge0(code, 50, stdin, signal);
         case "php":
-          return await this.executePHP(code);
+          return await this.executeWithJudge0(code, 68, stdin, signal);
         case "go":
-          return await this.executeGo(code);
+          return await this.executeWithJudge0(code, 60, stdin, signal);
         case "rust":
-          return await this.executeRust(code);
+          return await this.executeWithJudge0(code, 73, stdin, signal);
         default:
           return `See the live preview for ${language}`;
       }
@@ -426,14 +432,15 @@ sys.stderr = io.StringIO()
   private async executeWithJudge0(
     code: string,
     languageId: number,
-    stdin?: string,
-    _expectedOutput?: string,
+    stdin = "",
+    signal?: AbortSignal,
   ): Promise<string> {
     try {
       const response = await fetch("/api/execute", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ code, languageId, stdin }),
+        signal,
       });
       const result = await response.json();
       if (!response.ok || typeof result.output !== "string") {
@@ -441,6 +448,9 @@ sys.stderr = io.StringIO()
       }
       return result.output;
     } catch (error) {
+      if (error instanceof DOMException && error.name === "AbortError") {
+        throw error;
+      }
       return `❌ Execution Error: ${error instanceof Error ? error.message : String(error)}`;
     }
   }

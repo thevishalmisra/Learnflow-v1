@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import Editor, { loader, type EditorProps } from "@monaco-editor/react";
 import { CodeExecutionService } from "../services/CodeExecutionService";
 import { languages } from "../constants/languages";
@@ -87,8 +87,12 @@ const CodeEditor: React.FC<CodeEditorProps> = ({
 }) => {
   const [language, setLanguage] = useState(initialLanguage);
   const [isExecuting, setIsExecuting] = useState(false);
+  const [stdin, setStdin] = useState("");
+  const [copyStatus, setCopyStatus] = useState("");
   const [fontSize, setFontSize] = useState(14);
   const [showLineNumbers, setShowLineNumbers] = useState(true);
+  const executionController = useRef<AbortController | null>(null);
+  const skipDraftSave = useRef(true);
 
   // Live preview state for web
   const [isWebFullscreen, setIsWebFullscreen] = useState(false);
@@ -137,12 +141,59 @@ const CodeEditor: React.FC<CodeEditorProps> = ({
     return languageMap[lang] || "plaintext";
   };
 
-  // Load example code when language changes
+  // Restore a language-specific draft, falling back to starter code.
   useEffect(() => {
-    if (exampleCode[language as keyof typeof exampleCode]) {
-      setCode(exampleCode[language as keyof typeof exampleCode]);
+    if (language === "web") return;
+    skipDraftSave.current = true;
+    try {
+      const draft = localStorage.getItem(`learnflow:code-draft:${language}`);
+      setCode(draft ?? exampleCode[language as keyof typeof exampleCode] ?? "");
+    } catch {
+      setCode(exampleCode[language as keyof typeof exampleCode] ?? "");
     }
   }, [language, setCode]);
+
+  useEffect(() => {
+    if (language === "web") return;
+    if (skipDraftSave.current) {
+      skipDraftSave.current = false;
+      return;
+    }
+    const timer = window.setTimeout(() => {
+      try {
+        localStorage.setItem(`learnflow:code-draft:${language}`, code);
+      } catch {
+        // Editing remains available when browser storage is unavailable.
+      }
+    }, 400);
+    return () => window.clearTimeout(timer);
+  }, [code, language]);
+
+  useEffect(() => {
+    try {
+      const draft = localStorage.getItem("learnflow:web-draft");
+      if (!draft) return;
+      const parsed = JSON.parse(draft);
+      if (typeof parsed.html === "string") setWebHtml(parsed.html);
+      if (typeof parsed.css === "string") setWebCss(parsed.css);
+      if (typeof parsed.js === "string") setWebJs(parsed.js);
+    } catch {
+      // Use the starter web project when no valid draft is available.
+    }
+  }, []);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      try {
+        localStorage.setItem("learnflow:web-draft", JSON.stringify({ html: webHtml, css: webCss, js: webJs }));
+      } catch {
+        // Editing remains available when browser storage is unavailable.
+      }
+    }, 400);
+    return () => window.clearTimeout(timer);
+  }, [webHtml, webCss, webJs]);
+
+  useEffect(() => () => executionController.current?.abort(), []);
 
   // Notify parent component of language change
   useEffect(() => {
@@ -152,27 +203,37 @@ const CodeEditor: React.FC<CodeEditorProps> = ({
   useEffect(() => () => explanationRequest.current?.abort(), []);
 
   const handleRunCode = async () => {
+    if (isExecuting || language === "web") return;
     if (!code.trim()) {
       setOutput("Please enter some code to execute.");
       onOutputChange?.("Please enter some code to execute.");
       return;
     }
 
+    const controller = new AbortController();
+    executionController.current = controller;
     setIsExecuting(true);
+    setOutput("Running…");
     setExplanation(null);
     setExplanationSources([]);
     setExplanationError("");
     try {
       const executionService = CodeExecutionService.getInstance();
-      const result = await executionService.executeCode(code, language);
+      const result = await executionService.executeCode(code, language, stdin, controller.signal);
+      if (controller.signal.aborted) return;
       setOutput(result);
       onOutputChange?.(result);
     } catch (error) {
-      const errMsg = `Error: ${error instanceof Error ? error.message : String(error)}`;
+      const errMsg = controller.signal.aborted
+        ? "Execution stopped."
+        : `Error: ${error instanceof Error ? error.message : String(error)}`;
       setOutput(errMsg);
       onOutputChange?.(errMsg);
     } finally {
-      setIsExecuting(false);
+      if (executionController.current === controller) {
+        executionController.current = null;
+        setIsExecuting(false);
+      }
     }
   };
 
@@ -216,6 +277,41 @@ const CodeEditor: React.FC<CodeEditorProps> = ({
     setExplanation(null);
     setExplanationSources([]);
     setExplanationError("");
+  };
+
+  const handleStopExecution = () => executionController.current?.abort();
+
+  const handleClearOutput = () => {
+    setOutput("");
+    onOutputChange?.("");
+  };
+
+  const handleCopyCode = async () => {
+    const value = language === "web"
+      ? webActiveFile === "html" ? webHtml : webActiveFile === "css" ? webCss : webJs
+      : code;
+    try {
+      await navigator.clipboard.writeText(value);
+      setCopyStatus("Copied");
+      window.setTimeout(() => setCopyStatus(""), 1500);
+    } catch {
+      setCopyStatus("Copy failed");
+    }
+  };
+
+  const handleResetCode = () => {
+    if (!window.confirm("Reset this editor to its starter code? Your current draft will be replaced.")) return;
+    if (language === "web") {
+      localStorage.removeItem("learnflow:web-draft");
+      setWebHtml('<!DOCTYPE html>\n<html lang="en">\n<head>\n  <meta charset="UTF-8">\n  <title>Live Web Preview</title>\n</head>\n<body>\n  <h1>Hello, Web!</h1>\n</body>\n</html>');
+      setWebCss("body { font-family: Arial, sans-serif; padding: 2rem; }\nh1 { color: #0070f3; }");
+      setWebJs("console.log('Web preview loaded!');");
+    } else {
+      const starter = exampleCode[language as keyof typeof exampleCode] ?? "";
+      localStorage.removeItem(`learnflow:code-draft:${language}`);
+      setCode(starter);
+    }
+    handleClearOutput();
   };
 
   const handleFormatCode = async () => {
@@ -380,16 +476,37 @@ const CodeEditor: React.FC<CodeEditorProps> = ({
           </button>
 
           <button
-            onClick={handleRunCode}
-            disabled={isExecuting}
-            className={`px-4 py-1 text-sm rounded transition-colors ${
-              isExecuting
-                ? "bg-gray-400 text-gray-200 cursor-not-allowed"
-                : "bg-green-500 hover:bg-green-600 text-white"
-            }`}
+            onClick={handleCopyCode}
+            className="px-3 py-1 text-xs bg-gray-200 dark:bg-gray-600 text-gray-700 dark:text-gray-300 rounded hover:bg-gray-300 dark:hover:bg-gray-500 transition-colors"
+            title="Copy current code"
           >
-            {isExecuting ? "Running..." : "Run"}
+            {copyStatus || "Copy"}
           </button>
+
+          <button
+            onClick={handleResetCode}
+            disabled={isExecuting}
+            className="px-3 py-1 text-xs bg-gray-200 dark:bg-gray-600 text-gray-700 dark:text-gray-300 rounded hover:bg-gray-300 dark:hover:bg-gray-500 transition-colors disabled:opacity-50"
+            title="Reset to starter code"
+          >
+            Reset
+          </button>
+
+          {language !== "web" && (isExecuting ? (
+            <button
+              onClick={handleStopExecution}
+              className="px-4 py-1 text-sm rounded bg-red-600 text-white hover:bg-red-700"
+            >
+              Stop
+            </button>
+          ) : (
+            <button
+              onClick={handleRunCode}
+              className="px-4 py-1 text-sm rounded bg-green-500 text-white transition-colors hover:bg-green-600"
+            >
+              Run
+            </button>
+          ))}
         </div>
       </div>
 
@@ -530,6 +647,25 @@ const CodeEditor: React.FC<CodeEditorProps> = ({
         )}
       </div>
 
+      {language !== "web" && language !== "javascript" && (
+        <div className="mt-3 rounded-lg border border-gray-200 bg-white p-3 dark:border-gray-700 dark:bg-gray-800">
+          <label htmlFor="program-input" className="mb-2 block text-sm font-semibold text-gray-800 dark:text-gray-200">
+            Program input (stdin)
+          </label>
+          <textarea
+            id="program-input"
+            value={stdin}
+            onChange={(event) => setStdin(event.target.value.slice(0, 10_000))}
+            rows={4}
+            maxLength={10_000}
+            spellCheck={false}
+            placeholder="Enter input exactly as your program should read it…"
+            className="block w-full resize-y rounded-md border border-gray-300 bg-gray-50 p-3 font-mono text-sm text-gray-900 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/30 dark:border-gray-600 dark:bg-gray-900 dark:text-gray-100"
+          />
+          <p className="mt-1 text-right text-xs text-gray-500">{stdin.length.toLocaleString()} / 10,000</p>
+        </div>
+      )}
+
       {/* Output or Live Preview */}
       {language === "web" ? (
         <div className="mt-4">
@@ -555,21 +691,26 @@ const CodeEditor: React.FC<CodeEditorProps> = ({
       ) : (
         output && (
           <div className="bg-gray-100 dark:bg-gray-700 rounded-lg shadow-inner p-4 mt-2 max-h-[42rem] overflow-y-auto">
-            <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
               <h3 className="text-lg font-semibold text-gray-900 dark:text-white">
                 Output
               </h3>
-              {looksLikeExecutionError(output) && (
-                <button
-                  type="button"
-                  onClick={isExplaining ? () => explanationRequest.current?.abort() : handleExplainError}
-                  className={`rounded-md px-3 py-2 text-sm font-semibold text-white ${isExplaining ? "bg-red-600 hover:bg-red-700" : "bg-violet-600 hover:bg-violet-700"}`}
-                >
-                  {isExplaining ? "Cancel explanation" : "✨ Explain error with AI"}
+              <div className="flex flex-wrap items-center gap-2">
+                <button type="button" onClick={handleClearOutput} className="rounded px-3 py-1 text-xs font-medium text-gray-700 hover:bg-gray-200 dark:text-gray-200 dark:hover:bg-gray-600">
+                  Clear output
                 </button>
-              )}
+                {looksLikeExecutionError(output) && (
+                  <button
+                    type="button"
+                    onClick={isExplaining ? () => explanationRequest.current?.abort() : handleExplainError}
+                    className={`rounded-md px-3 py-2 text-sm font-semibold text-white ${isExplaining ? "bg-red-600 hover:bg-red-700" : "bg-violet-600 hover:bg-violet-700"}`}
+                  >
+                    {isExplaining ? "Cancel explanation" : "✨ Explain error with AI"}
+                  </button>
+                )}
+              </div>
             </div>
-            <pre className="p-2 rounded-md text-sm text-gray-800 dark:text-gray-200 whitespace-pre-wrap overflow-x-auto">
+            <pre aria-live="polite" className="p-2 rounded-md text-sm text-gray-800 dark:text-gray-200 whitespace-pre-wrap overflow-x-auto">
               {output}
             </pre>
             {explanationError && <p role="alert" className="mt-3 rounded-md bg-red-100 p-3 text-sm text-red-800 dark:bg-red-950/40 dark:text-red-200">{explanationError}</p>}

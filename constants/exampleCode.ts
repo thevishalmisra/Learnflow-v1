@@ -133,18 +133,23 @@ int main() {
     return 0;
 }`,
 
-  typescript: `// TypeScript-like Example (browser-compatible JavaScript)
-// No type annotations or interfaces
+  typescript: `// TypeScript Example
+
+interface Person {
+    name: string;
+    age: number;
+    city: string;
+}
 
 // Variables
-const message = "Hello, World!";
-const numbers = [1, 2, 3, 4, 5];
+const message: string = "Hello, World!";
+const numbers: number[] = [1, 2, 3, 4, 5];
 
 console.log(message);
 console.log("Numbers:", numbers);
 
 // Object
-const person = {
+const person: Person = {
     name: "Alice",
     age: 30,
     city: "New York"
@@ -153,7 +158,7 @@ const person = {
 console.log("Person:", person);
 
 // Function
-function add(a, b) {
+function add(a: number, b: number): number {
     return a + b;
 }
 
@@ -162,10 +167,12 @@ console.log("5 + 3 =", result);
 
 // Class
 class Greeter {
-    constructor(message) {
+    private greeting: string;
+
+    constructor(message: string) {
         this.greeting = message;
     }
-    greet(name) {
+    greet(name: string): string {
         return \`\${this.greeting}, \${name}!\`;
     }
 }
