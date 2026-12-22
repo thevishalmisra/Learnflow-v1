@@ -36,7 +36,7 @@ export async function POST(request: NextRequest) {
         { status: 413 },
       );
     }
-    const apiKey = process.env.GEMINI_API_KEY?.trim() || process.env.NEXT_PUBLIC_GEMINI_API_KEY?.trim();
+    const apiKey = process.env.GEMINI_API_KEY?.trim();
 
     if (!apiKey) {
       return NextResponse.json(

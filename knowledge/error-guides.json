@@ -1,0 +1,82 @@
+[
+  {
+    "sourceId": "javascript-reference-error",
+    "title": "JavaScript ReferenceError and scope",
+    "language": "javascript",
+    "errorType": "runtime",
+    "sourceUrl": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/ReferenceError",
+    "content": "A JavaScript ReferenceError usually means code reads an identifier that is not available in the current scope. Check spelling, declaration order, block scope, imports, and whether a variable is declared with let, const, or var. Declare the value before use and keep the smallest appropriate scope. Do not hide the problem by creating an unrelated global variable."
+  },
+  {
+    "sourceId": "typescript-type-errors",
+    "title": "TypeScript assignment and argument type errors",
+    "language": "typescript",
+    "errorType": "compilation",
+    "sourceUrl": "https://www.typescriptlang.org/docs/handbook/2/everyday-types.html",
+    "content": "TypeScript reports assignment or argument errors when a value does not satisfy the declared type. Read both the received and expected types, then correct the data model, narrow a union, handle null or undefined, or convert the value deliberately. Avoid using any or unsafe type assertions merely to silence the compiler."
+  },
+  {
+    "sourceId": "python-name-and-type-errors",
+    "title": "Python NameError and TypeError",
+    "language": "python",
+    "errorType": "runtime",
+    "sourceUrl": "https://docs.python.org/3/library/exceptions.html",
+    "content": "Python NameError means a local or global name was not found; check spelling, scope, imports, and execution order. TypeError means an operation or function received an incompatible value, such as combining text and numbers without conversion. Inspect the final traceback line first, then follow the referenced line in user code and correct the value at its source."
+  },
+  {
+    "sourceId": "java-symbol-and-null-errors",
+    "title": "Java cannot find symbol and NullPointerException",
+    "language": "java",
+    "errorType": "general",
+    "sourceUrl": "https://docs.oracle.com/javase/tutorial/essential/exceptions/",
+    "content": "Java 'cannot find symbol' compilation errors commonly come from misspelled identifiers, incorrect scope, missing imports, or using a variable before declaration. NullPointerException occurs when code dereferences a null reference. Trace where the reference should have been initialized and validate external input rather than adding broad null checks without understanding the source."
+  },
+  {
+    "sourceId": "c-memory-and-format-errors",
+    "title": "C memory access and printf/scanf format errors",
+    "language": "c",
+    "errorType": "runtime",
+    "sourceUrl": "https://en.cppreference.com/w/c",
+    "content": "C segmentation faults often result from invalid pointers, array indexes outside 0 through length minus one, using freed memory, or writing into read-only storage. Format specifiers in printf and scanf must match argument types, and scanf destinations normally require addresses. Compiler warnings are valuable evidence and should be fixed before debugging runtime behavior."
+  },
+  {
+    "sourceId": "cpp-compile-and-container-errors",
+    "title": "C++ compiler and standard container errors",
+    "language": "cpp",
+    "errorType": "general",
+    "sourceUrl": "https://en.cppreference.com/w/cpp",
+    "content": "For C++ compiler errors, start with the first diagnostic because later messages may be consequences. Check missing semicolons, headers, namespace qualification, template types, and function signatures. Container indexes must remain in range; at() provides checked access while operator[] does not. Prefer RAII and standard containers over manual memory ownership."
+  },
+  {
+    "sourceId": "go-compile-and-nil-errors",
+    "title": "Go compile errors and nil values",
+    "language": "go",
+    "errorType": "general",
+    "sourceUrl": "https://go.dev/doc/effective_go",
+    "content": "Go rejects unused imports and variables, type mismatches, and incorrect multiple-value assignments at compile time. A nil pointer panic means code dereferenced a pointer without a value. Check returned errors before using results, initialize maps before assignment, respect slice bounds, and use the compiler's exact file and line location."
+  },
+  {
+    "sourceId": "rust-borrow-and-ownership-errors",
+    "title": "Rust ownership and borrowing errors",
+    "language": "rust",
+    "errorType": "compilation",
+    "sourceUrl": "https://doc.rust-lang.org/book/ch04-00-understanding-ownership.html",
+    "content": "Rust ownership errors occur when a value is used after move, references outlive their owner, or mutable and immutable borrows overlap. Prefer borrowing when a function does not need ownership, keep borrow scopes short, and clone only when copying is truly intended. Compiler diagnostics often include the original move or borrow and the later conflicting use."
+  },
+  {
+    "sourceId": "php-types-and-undefined-values",
+    "title": "PHP undefined variables and type errors",
+    "language": "php",
+    "errorType": "runtime",
+    "sourceUrl": "https://www.php.net/manual/en/language.errors.php7.php",
+    "content": "PHP undefined-variable warnings mean a value was read before assignment or an expected request key was absent. Validate external input with isset, array_key_exists, or filtering as appropriate. TypeError indicates an argument, return value, property, or operation violates its declared or required type; correct the source value instead of suppressing errors."
+  },
+  {
+    "sourceId": "web-html-css-js-debugging",
+    "title": "Web preview HTML, CSS, and JavaScript debugging",
+    "language": "web",
+    "errorType": "general",
+    "sourceUrl": "https://developer.mozilla.org/en-US/docs/Learn_web_development",
+    "content": "When a web preview is wrong, separate structure, style, and behavior. Validate HTML nesting and closing tags, inspect CSS selector specificity and invalid properties, and check the browser console for JavaScript exceptions. Confirm queried elements exist before attaching behavior and remember that scripts may run before later DOM elements are parsed."
+  }
+]

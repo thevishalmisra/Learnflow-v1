@@ -55,6 +55,27 @@ interface CodeEditorProps {
   isDarkMode: boolean;
 }
 
+interface ErrorExplanation {
+  title: string;
+  summary: string;
+  errorType: string;
+  probableLine: number | null;
+  cause: string;
+  hint: string;
+  suggestedFix: string;
+  correctedCode?: string | null;
+}
+
+interface ExplanationSource {
+  title: string;
+  sourceName: string;
+  url: string | null;
+  similarity: number;
+}
+
+const looksLikeExecutionError = (value: string) =>
+  /(^|\n)(error:|❌)|compilation error|runtime error|syntax error|traceback|exception|time limit|timed out|panic:/i.test(value);
+
 const CodeEditor: React.FC<CodeEditorProps> = ({
   initialLanguage = "javascript",
   code,
@@ -75,11 +96,11 @@ const CodeEditor: React.FC<CodeEditorProps> = ({
 
   // Output state for non-web languages
   const [output, setOutput] = useState<string>("");
-
-  // Additional states for multi-file editing in web language
-  const [htmlCode, setHtmlCode] = useState<string>("");
-  const [cssCode, setCssCode] = useState<string>("");
-  const [jsCode, setJsCode] = useState<string>("");
+  const [explanation, setExplanation] = useState<ErrorExplanation | null>(null);
+  const [explanationSources, setExplanationSources] = useState<ExplanationSource[]>([]);
+  const [explanationError, setExplanationError] = useState("");
+  const [isExplaining, setIsExplaining] = useState(false);
+  const explanationRequest = React.useRef<AbortController | null>(null);
 
   // Web language: separate HTML, CSS, JS editors
   const [webHtml, setWebHtml] = useState<string>(
@@ -128,6 +149,8 @@ const CodeEditor: React.FC<CodeEditorProps> = ({
     onLanguageChange?.(language);
   }, [language, onLanguageChange]);
 
+  useEffect(() => () => explanationRequest.current?.abort(), []);
+
   const handleRunCode = async () => {
     if (!code.trim()) {
       setOutput("Please enter some code to execute.");
@@ -136,6 +159,9 @@ const CodeEditor: React.FC<CodeEditorProps> = ({
     }
 
     setIsExecuting(true);
+    setExplanation(null);
+    setExplanationSources([]);
+    setExplanationError("");
     try {
       const executionService = CodeExecutionService.getInstance();
       const result = await executionService.executeCode(code, language);
@@ -148,6 +174,48 @@ const CodeEditor: React.FC<CodeEditorProps> = ({
     } finally {
       setIsExecuting(false);
     }
+  };
+
+  const handleExplainError = async () => {
+    if (!output || !looksLikeExecutionError(output) || isExplaining) return;
+    const controller = new AbortController();
+    explanationRequest.current = controller;
+    setIsExplaining(true);
+    setExplanationError("");
+    try {
+      const response = await fetch("/api/ai/explain-error", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        signal: controller.signal,
+        body: JSON.stringify({ language, code, error: output }),
+      });
+      const data = await response.json();
+      if (!response.ok || !data.explanation) {
+        throw new Error(data.error || "The error could not be explained.");
+      }
+      if (!controller.signal.aborted) {
+        setExplanation(data.explanation);
+        setExplanationSources(Array.isArray(data.sources) ? data.sources : []);
+      }
+    } catch (cause) {
+      if (!controller.signal.aborted) {
+        setExplanationError(cause instanceof Error ? cause.message : "The error could not be explained.");
+      }
+    } finally {
+      if (explanationRequest.current === controller) {
+        explanationRequest.current = null;
+        setIsExplaining(false);
+      }
+    }
+  };
+
+  const closeExplanation = () => {
+    explanationRequest.current?.abort();
+    explanationRequest.current = null;
+    setIsExplaining(false);
+    setExplanation(null);
+    setExplanationSources([]);
+    setExplanationError("");
   };
 
   const handleFormatCode = async () => {
@@ -486,13 +554,50 @@ const CodeEditor: React.FC<CodeEditorProps> = ({
         </div>
       ) : (
         output && (
-          <div className="bg-gray-100 dark:bg-gray-700 rounded-lg shadow-inner p-4 mt-2 max-h-60 overflow-y-auto">
-            <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-3 ">
-              Output
-            </h3>
+          <div className="bg-gray-100 dark:bg-gray-700 rounded-lg shadow-inner p-4 mt-2 max-h-[42rem] overflow-y-auto">
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+              <h3 className="text-lg font-semibold text-gray-900 dark:text-white">
+                Output
+              </h3>
+              {looksLikeExecutionError(output) && (
+                <button
+                  type="button"
+                  onClick={isExplaining ? () => explanationRequest.current?.abort() : handleExplainError}
+                  className={`rounded-md px-3 py-2 text-sm font-semibold text-white ${isExplaining ? "bg-red-600 hover:bg-red-700" : "bg-violet-600 hover:bg-violet-700"}`}
+                >
+                  {isExplaining ? "Cancel explanation" : "✨ Explain error with AI"}
+                </button>
+              )}
+            </div>
             <pre className="p-2 rounded-md text-sm text-gray-800 dark:text-gray-200 whitespace-pre-wrap overflow-x-auto">
               {output}
             </pre>
+            {explanationError && <p role="alert" className="mt-3 rounded-md bg-red-100 p-3 text-sm text-red-800 dark:bg-red-950/40 dark:text-red-200">{explanationError}</p>}
+            {explanation && (
+              <section className="mt-4 space-y-4 rounded-lg border border-violet-200 bg-white p-4 text-gray-900 dark:border-violet-800 dark:bg-gray-800 dark:text-gray-100" aria-label="AI error explanation">
+                <div className="flex items-start justify-between gap-3">
+                  <div>
+                    <p className="text-xs font-semibold uppercase tracking-wide text-violet-700 dark:text-violet-300">AI explanation · {explanation.errorType}</p>
+                    <h4 className="mt-1 text-lg font-bold">{explanation.title}</h4>
+                  </div>
+                  <button type="button" onClick={closeExplanation} className="rounded px-2 py-1 text-sm hover:bg-gray-100 dark:hover:bg-gray-700" aria-label="Close AI explanation">×</button>
+                </div>
+                <p>{explanation.summary}</p>
+                {explanation.probableLine && <p className="text-sm font-semibold">Probable line: {explanation.probableLine}</p>}
+                <div><h5 className="font-semibold">Cause</h5><p className="mt-1 whitespace-pre-wrap text-sm">{explanation.cause}</p></div>
+                <div className="rounded-md bg-amber-50 p-3 dark:bg-amber-950/30"><h5 className="font-semibold">Hint</h5><p className="mt-1 whitespace-pre-wrap text-sm">{explanation.hint}</p></div>
+                <div><h5 className="font-semibold">Suggested fix</h5><p className="mt-1 whitespace-pre-wrap text-sm">{explanation.suggestedFix}</p></div>
+                {explanation.correctedCode && (
+                  <div>
+                    <div className="flex flex-wrap items-center justify-between gap-2"><h5 className="font-semibold">Proposed code</h5><button type="button" onClick={() => setCode(explanation.correctedCode ?? code)} className="rounded-md bg-green-700 px-3 py-2 text-sm font-semibold text-white hover:bg-green-800">Apply proposed code</button></div>
+                    <pre className="mt-2 max-h-72 overflow-auto rounded-md bg-gray-950 p-3 text-sm text-green-200"><code>{explanation.correctedCode}</code></pre>
+                  </div>
+                )}
+                {explanationSources.length > 0 && (
+                  <div><h5 className="font-semibold">Retrieved references</h5><ul className="mt-2 space-y-1 text-sm">{explanationSources.map((source, index) => <li key={`${source.title}-${index}`}>{source.url ? <a href={source.url} target="_blank" rel="noopener noreferrer" className="text-blue-700 underline dark:text-blue-300">{source.title} ↗</a> : source.title}<span className="text-gray-500"> · {source.sourceName}</span></li>)}</ul></div>
+                )}
+              </section>
+            )}
           </div>
         )
       )}
