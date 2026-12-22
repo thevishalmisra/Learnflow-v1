@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useRef } from "react";
+import React, { useState, useEffect, useRef, useMemo, useCallback } from "react";
 import Editor, { loader, type EditorProps } from "@monaco-editor/react";
 import { CodeExecutionService } from "../services/CodeExecutionService";
 import { languages } from "../constants/languages";
@@ -10,11 +10,12 @@ import { saveFilesAsZip } from "../utils/zipUtils";
 import "../styles/editor.css";
 import TechIcon from "./TechIcon";
 
-function MonacoEditor(props: Omit<EditorProps, "onChange"> & {
+const MonacoEditor = React.memo(function MonacoEditor(props: Omit<EditorProps, "onChange"> & {
   onChange: (value: string) => void;
 }) {
   const [ready, setReady] = useState(false);
   const [loadFailed, setLoadFailed] = useState(false);
+  const onEditorChange = props.onChange;
 
   useEffect(() => {
     let active = true;
@@ -26,8 +27,12 @@ function MonacoEditor(props: Omit<EditorProps, "onChange"> & {
     return () => { active = false; };
   }, []);
 
+  const handleChange = useCallback((value: string | undefined) => {
+    onEditorChange(value ?? "");
+  }, [onEditorChange]);
+
   if (ready) {
-    return <Editor {...props} onChange={(value) => props.onChange(value ?? "")} />;
+    return <Editor {...props} onChange={handleChange} />;
   }
 
   return (
@@ -43,7 +48,7 @@ function MonacoEditor(props: Omit<EditorProps, "onChange"> & {
       />
     </>
   );
-}
+});
 
 interface CodeEditorProps {
   initialLanguage?: string;
@@ -121,6 +126,54 @@ const CodeEditor: React.FC<CodeEditorProps> = ({
 
   // Combine for preview
   const webPreview = `<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n  <meta charset=\"UTF-8\">\n  <title>Live Web Preview</title>\n  <style>\n${webCss}\n  </style>\n</head>\n<body>\n${webHtml.match(/<body[\s\S]*?>([\s\S]*)<\/body>/i)?.[1] || ""}\n  <script>\n${webJs}\n  <\/script>\n</body>\n</html>`;
+
+  const webEditorOptions = useMemo<NonNullable<EditorProps["options"]>>(() => ({
+    fontSize,
+    minimap: { enabled: false },
+    wordWrap: "on",
+    automaticLayout: true,
+    smoothScrolling: false,
+    mouseWheelZoom: false,
+    scrollBeyondLastLine: false,
+    scrollbar: {
+      vertical: "auto",
+      horizontal: "auto",
+      alwaysConsumeMouseWheel: false,
+      useShadows: false,
+    },
+  }), [fontSize]);
+
+  const codeEditorOptions = useMemo<NonNullable<EditorProps["options"]>>(() => ({
+    fontSize,
+    lineNumbers: showLineNumbers ? "on" : "off",
+    wordWrap: "on",
+    minimap: { enabled: false },
+    scrollBeyondLastLine: false,
+    automaticLayout: true,
+    tabSize: 2,
+    insertSpaces: true,
+    renderWhitespace: "selection",
+    folding: true,
+    lineDecorationsWidth: 10,
+    lineNumbersMinChars: 3,
+    glyphMargin: false,
+    contextmenu: true,
+    mouseWheelZoom: false,
+    smoothScrolling: false,
+    cursorBlinking: "blink",
+    cursorSmoothCaretAnimation: "off",
+    selectOnLineNumbers: true,
+    roundedSelection: false,
+    readOnly: false,
+    cursorStyle: "line",
+    fontFamily: "'JetBrains Mono', 'Monaco', 'Menlo', 'Ubuntu Mono', monospace",
+    scrollbar: {
+      vertical: "auto",
+      horizontal: "auto",
+      alwaysConsumeMouseWheel: false,
+      useShadows: false,
+    },
+  }), [fontSize, showLineNumbers]);
 
   // Map our language IDs to Monaco Editor language IDs
   const getMonacoLanguage = (lang: string): string => {
@@ -561,11 +614,7 @@ const CodeEditor: React.FC<CodeEditorProps> = ({
                   theme={isDarkMode ? "vs-dark" : "vs"}
                   value={webHtml}
                   onChange={setWebHtml}
-                  options={{
-                    fontSize,
-                    minimap: { enabled: false },
-                    wordWrap: "on",
-                  }}
+                  options={webEditorOptions}
                 />
               </div>
             )}
@@ -579,11 +628,7 @@ const CodeEditor: React.FC<CodeEditorProps> = ({
                   theme={isDarkMode ? "vs-dark" : "vs"}
                   value={webCss}
                   onChange={setWebCss}
-                  options={{
-                    fontSize,
-                    minimap: { enabled: false },
-                    wordWrap: "on",
-                  }}
+                  options={webEditorOptions}
                 />
               </div>
             )}
@@ -597,11 +642,7 @@ const CodeEditor: React.FC<CodeEditorProps> = ({
                   theme={isDarkMode ? "vs-dark" : "vs"}
                   value={webJs}
                   onChange={setWebJs}
-                  options={{
-                    fontSize,
-                    minimap: { enabled: false },
-                    wordWrap: "on",
-                  }}
+                  options={webEditorOptions}
                 />
               </div>
             )}
@@ -614,32 +655,7 @@ const CodeEditor: React.FC<CodeEditorProps> = ({
             theme={isDarkMode ? "vs-dark" : "vs"}
             value={code}
             onChange={setCode}
-            options={{
-              fontSize: fontSize,
-              lineNumbers: showLineNumbers ? "on" : "off",
-              wordWrap: "on",
-              minimap: { enabled: false },
-              scrollBeyondLastLine: false,
-              automaticLayout: true,
-              tabSize: 2,
-              insertSpaces: true,
-              renderWhitespace: "boundary",
-              folding: true,
-              lineDecorationsWidth: 10,
-              lineNumbersMinChars: 3,
-              glyphMargin: false,
-              contextmenu: true,
-              mouseWheelZoom: true,
-              smoothScrolling: true,
-              cursorBlinking: "smooth",
-              cursorSmoothCaretAnimation: "on",
-              selectOnLineNumbers: true,
-              roundedSelection: false,
-              readOnly: false,
-              cursorStyle: "line",
-              fontFamily:
-                "'JetBrains Mono', 'Monaco', 'Menlo', 'Ubuntu Mono', monospace",
-            }}
+            options={codeEditorOptions}
           />
         )}
       </div>

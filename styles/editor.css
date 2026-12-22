@@ -31,24 +31,14 @@
   font-family: "Fira Code", "Consolas", "Courier New", monospace !important;
 }
 
-.monaco-editor .cursor {
-  animation: blink 1s infinite;
-}
-
-@keyframes blink {
-  0%,
-  50% {
-    opacity: 1;
-  }
-  51%,
-  100% {
-    opacity: 0;
-  }
-}
-
 /* Custom scrollbar for Monaco Editor */
 .monaco-scrollable-element > .scrollbar > .slider {
   border-radius: 10px;
+}
+
+.monaco-editor,
+.monaco-editor .overflow-guard {
+  touch-action: pan-x pan-y;
 }
 
 /* Controls styling */
