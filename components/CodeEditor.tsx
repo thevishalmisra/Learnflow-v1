@@ -76,6 +76,9 @@ interface ExplanationSource {
 const looksLikeExecutionError = (value: string) =>
   /(^|\n)(error:|❌)|compilation error|runtime error|syntax error|traceback|exception|time limit|timed out|panic:/i.test(value);
 
+const codeDraftKey = (language: string) => `learnflow:code-draft:v2:${language}`;
+const webDraftKey = "learnflow:web-draft:v2";
+
 const CodeEditor: React.FC<CodeEditorProps> = ({
   initialLanguage = "javascript",
   code,
@@ -107,15 +110,9 @@ const CodeEditor: React.FC<CodeEditorProps> = ({
   const explanationRequest = React.useRef<AbortController | null>(null);
 
   // Web language: separate HTML, CSS, JS editors
-  const [webHtml, setWebHtml] = useState<string>(
-    `<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n  <meta charset=\"UTF-8\">\n  <title>Live Web Preview</title>\n</head>\n<body>\n  <h1>Hello, Web!</h1>\n  <button class=\"btn\" onclick=\"alert('Button clicked!')\">Click Me</button>\n</body>\n</html>`,
-  );
-  const [webCss, setWebCss] = useState<string>(
-    `body { font-family: Arial, sans-serif; background: #f9f9f9; margin: 0; padding: 2rem; }\nh1 { color: #0070f3; }\n.btn { background: #0070f3; color: #fff; border: none; padding: 0.5rem 1rem; border-radius: 4px; cursor: pointer; }`,
-  );
-  const [webJs, setWebJs] = useState<string>(
-    `// You can write JavaScript here\nconsole.log('Web preview loaded!');`,
-  );
+  const [webHtml, setWebHtml] = useState<string>(exampleCode.web);
+  const [webCss, setWebCss] = useState<string>("/* CSS */\n");
+  const [webJs, setWebJs] = useState<string>("// JavaScript\n");
 
   // For web editor: which file is open ("html" | "css" | "js")
   const [webActiveFile, setWebActiveFile] = useState<"html" | "css" | "js">(
@@ -146,7 +143,7 @@ const CodeEditor: React.FC<CodeEditorProps> = ({
     if (language === "web") return;
     skipDraftSave.current = true;
     try {
-      const draft = localStorage.getItem(`learnflow:code-draft:${language}`);
+      const draft = localStorage.getItem(codeDraftKey(language));
       setCode(draft ?? exampleCode[language as keyof typeof exampleCode] ?? "");
     } catch {
       setCode(exampleCode[language as keyof typeof exampleCode] ?? "");
@@ -161,7 +158,7 @@ const CodeEditor: React.FC<CodeEditorProps> = ({
     }
     const timer = window.setTimeout(() => {
       try {
-        localStorage.setItem(`learnflow:code-draft:${language}`, code);
+        localStorage.setItem(codeDraftKey(language), code);
       } catch {
         // Editing remains available when browser storage is unavailable.
       }
@@ -171,7 +168,7 @@ const CodeEditor: React.FC<CodeEditorProps> = ({
 
   useEffect(() => {
     try {
-      const draft = localStorage.getItem("learnflow:web-draft");
+      const draft = localStorage.getItem(webDraftKey);
       if (!draft) return;
       const parsed = JSON.parse(draft);
       if (typeof parsed.html === "string") setWebHtml(parsed.html);
@@ -185,7 +182,7 @@ const CodeEditor: React.FC<CodeEditorProps> = ({
   useEffect(() => {
     const timer = window.setTimeout(() => {
       try {
-        localStorage.setItem("learnflow:web-draft", JSON.stringify({ html: webHtml, css: webCss, js: webJs }));
+        localStorage.setItem(webDraftKey, JSON.stringify({ html: webHtml, css: webCss, js: webJs }));
       } catch {
         // Editing remains available when browser storage is unavailable.
       }
@@ -302,13 +299,13 @@ const CodeEditor: React.FC<CodeEditorProps> = ({
   const handleResetCode = () => {
     if (!window.confirm("Reset this editor to its starter code? Your current draft will be replaced.")) return;
     if (language === "web") {
-      localStorage.removeItem("learnflow:web-draft");
-      setWebHtml('<!DOCTYPE html>\n<html lang="en">\n<head>\n  <meta charset="UTF-8">\n  <title>Live Web Preview</title>\n</head>\n<body>\n  <h1>Hello, Web!</h1>\n</body>\n</html>');
-      setWebCss("body { font-family: Arial, sans-serif; padding: 2rem; }\nh1 { color: #0070f3; }");
-      setWebJs("console.log('Web preview loaded!');");
+      localStorage.removeItem(webDraftKey);
+      setWebHtml(exampleCode.web);
+      setWebCss("/* CSS */\n");
+      setWebJs("// JavaScript\n");
     } else {
       const starter = exampleCode[language as keyof typeof exampleCode] ?? "";
-      localStorage.removeItem(`learnflow:code-draft:${language}`);
+      localStorage.removeItem(codeDraftKey(language));
       setCode(starter);
     }
     handleClearOutput();
