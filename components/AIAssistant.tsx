@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 
 interface Message {
   id: string;
@@ -37,11 +37,20 @@ const AIAssistant: React.FC<AIAssistantProps> = ({
 
   const [inputText, setInputText] = useState("");
   const [isTyping, setIsTyping] = useState(false);
+  const messagesEndRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    messagesEndRef.current?.scrollIntoView({
+      behavior: "smooth",
+      block: "nearest",
+    });
+  }, [messages, isTyping]);
+
   const handleSendMessage = async () => {
     if (!inputText.trim() || isTyping) return;
 
     const userMessage: Message = {
-      id: Date.now().toString(),
+      id: crypto.randomUUID(),
       text: inputText,
       isUser: true,
       timestamp: new Date(),
@@ -68,11 +77,13 @@ const AIAssistant: React.FC<AIAssistantProps> = ({
 
       const data = await response.json().catch(() => null);
       if (!response.ok || typeof data?.response !== "string") {
-        throw new Error(data?.error || "Could not get a Gemini response. Try again shortly.");
+        throw new Error(
+          data?.error || "Could not get a Gemini response. Try again shortly.",
+        );
       }
 
       const aiMessage: Message = {
-        id: (Date.now() + 1).toString(),
+        id: crypto.randomUUID(),
         text: data.response,
         isUser: false,
         timestamp: new Date(),
@@ -83,8 +94,11 @@ const AIAssistant: React.FC<AIAssistantProps> = ({
       console.error("Error getting AI response:", error);
 
       const errorMessage: Message = {
-        id: (Date.now() + 1).toString(),
-        text: error instanceof Error ? error.message : "Could not get a Gemini response. Try again shortly.",
+        id: crypto.randomUUID(),
+        text:
+          error instanceof Error
+            ? error.message
+            : "Could not get a Gemini response. Try again shortly.",
         isUser: false,
         timestamp: new Date(),
       };
@@ -95,7 +109,7 @@ const AIAssistant: React.FC<AIAssistantProps> = ({
     }
   };
 
-  const handleKeyPress = (e: React.KeyboardEvent) => {
+  const handleKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === "Enter" && !e.shiftKey) {
       e.preventDefault();
       handleSendMessage();
@@ -122,7 +136,12 @@ const AIAssistant: React.FC<AIAssistantProps> = ({
         </div>
       </div>
       {/* Messages */}
-      <div className="h-96 overflow-y-auto p-4 space-y-4">
+      <div
+        className="h-96 overflow-y-auto p-4 space-y-4"
+        role="log"
+        aria-live="polite"
+        aria-label="Programming mentor conversation"
+      >
         {messages.map((message) => (
           <div
             key={message.id}
@@ -157,6 +176,7 @@ const AIAssistant: React.FC<AIAssistantProps> = ({
             </div>
           </div>
         )}
+        <div ref={messagesEndRef} />
       </div>
       {/* Input */}
       <div className="p-4 border-t border-gray-200 dark:border-gray-700">
@@ -164,16 +184,20 @@ const AIAssistant: React.FC<AIAssistantProps> = ({
           <textarea
             value={inputText}
             onChange={(e) => setInputText(e.target.value)}
-            onKeyPress={handleKeyPress}
+            onKeyDown={handleKeyDown}
             placeholder="Ask about your code, the video, or how they connect..."
+            aria-label="Ask the programming mentor"
+            maxLength={12000}
             className="flex-1 resize-none border border-gray-300 dark:border-gray-600 rounded-lg px-3 py-2 text-sm bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
             rows={2}
             disabled={isTyping}
           />
           <button
+            type="button"
             onClick={handleSendMessage}
             disabled={!inputText.trim() || isTyping}
             className="bg-blue-500 hover:bg-blue-600 disabled:bg-gray-300 text-white px-4 py-2 rounded-lg transition-colors flex items-center justify-center"
+            aria-label="Send question"
           >
             <span className="text-lg">➤</span>
           </button>

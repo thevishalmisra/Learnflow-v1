@@ -5,11 +5,10 @@
   "dependencies": {
     "@monaco-editor/react": "^4.7.0",
     "autoprefixer": "^10.4.21",
-    "eslint-config-next": "^15.3.4",
     "framer-motion": "^15.0.3",
     "jspdf": "^4.2.1",
     "jszip": "^3.10.1",
-    "next": "^15.5.20",
+    "next": "^16.5.3",
     "postcss": "^8.5.5",
     "react": "^19.2.7",
     "react-dom": "^19.2.7",
@@ -21,6 +20,7 @@
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
     "eslint": "^9.29.0",
+    "eslint-config-next": "^16.5.3",
     "prettier": "^3.5.3",
     "typescript": "5.8.2"
   },
@@ -28,11 +28,8 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "next lint",
+    "lint": "eslint . --max-warnings=0",
     "rag:ingest": "node --env-file=.env.local scripts/ingest-error-knowledge.mjs"
-  },
-  "eslintConfig": {
-    "extends": "next/core-web-vitals"
   },
   "browserslist": {
     "production": [
@@ -45,5 +42,8 @@
       "last 1 firefox version",
       "last 1 safari version"
     ]
+  },
+  "overrides": {
+    "brace-expansion": "1.1.21"
   }
 }

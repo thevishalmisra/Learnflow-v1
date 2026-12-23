@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import Image from "next/image";
 import { useState, useEffect } from "react";
 import TechIcon from "../components/TechIcon";
 import {
@@ -16,20 +17,20 @@ import {
   FaQuestionCircle,
 } from "react-icons/fa";
 
+const languages = [
+  "python",
+  "javascript",
+  "java",
+  "cpp",
+  "rust",
+  "go",
+  "php",
+  "typescript",
+];
+
 export default function Home() {
   const [isVisible, setIsVisible] = useState(false);
   const [currentLanguage, setCurrentLanguage] = useState(0);
-
-  const languages = [
-    "python",
-    "javascript",
-    "java",
-    "cpp",
-    "rust",
-    "go",
-    "php",
-    "typescript",
-  ];
 
   useEffect(() => {
     setIsVisible(true);
@@ -48,9 +49,12 @@ export default function Home() {
           <div className="text-center">
             {/* Logo */}
             <div className="mb-8">
-              <img
+              <Image
                 src="/assets/learnflowlogo.png"
                 alt="LearnFlow"
+                width={96}
+                height={96}
+                priority
                 className="w-24 h-24 mx-auto mb-4"
               />
             </div>
@@ -256,7 +260,10 @@ export default function Home() {
       </section>
 
       {/* Supported Languages */}
-      <section id="courses" className="scroll-mt-20 py-20 bg-gray-50 dark:bg-gray-800">
+      <section
+        id="courses"
+        className="scroll-mt-20 py-20 bg-gray-50 dark:bg-gray-800"
+      >
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center mb-16">
             <h2 className="text-4xl font-bold text-gray-900 dark:text-white mb-4">
@@ -318,9 +325,11 @@ export default function Home() {
             </h3>
             <div className="flex justify-center items-center space-x-8 flex-wrap">
               <div className="flex items-center space-x-2 bg-white dark:bg-gray-800 px-4 py-2 rounded-lg shadow-md">
-                <img
+                <Image
                   src="/assets/nextjs.png"
                   alt="Next.js"
+                  width={32}
+                  height={32}
                   className="w-8 h-8"
                 />
                 <span className="font-semibold text-gray-900 dark:text-white">
@@ -328,9 +337,11 @@ export default function Home() {
                 </span>
               </div>
               <div className="flex items-center space-x-2 bg-white dark:bg-gray-800 px-4 py-2 rounded-lg shadow-md">
-                <img
+                <Image
                   src="/assets/monacoeditor.png"
                   alt="Monaco Editor"
+                  width={32}
+                  height={32}
                   className="w-8 h-8"
                 />
                 <span className="font-semibold text-gray-900 dark:text-white">
@@ -338,9 +349,11 @@ export default function Home() {
                 </span>
               </div>
               <div className="flex items-center space-x-2 bg-white dark:bg-gray-800 px-4 py-2 rounded-lg shadow-md">
-                <img
+                <Image
                   src="/assets/tailwind.png"
                   alt="Tailwind CSS"
+                  width={32}
+                  height={32}
                   className="w-8 h-8"
                 />
                 <span className="font-semibold text-gray-900 dark:text-white">
@@ -348,9 +361,11 @@ export default function Home() {
                 </span>
               </div>
               <div className="flex items-center space-x-2 bg-white dark:bg-gray-800 px-4 py-2 rounded-lg shadow-md">
-                <img
+                <Image
                   src="/assets/Judge0.png"
                   alt="Judge0"
+                  width={32}
+                  height={32}
                   className="w-8 h-8"
                 />
                 <span className="font-semibold text-gray-900 dark:text-white">

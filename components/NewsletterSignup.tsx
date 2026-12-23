@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { FaEnvelope, FaCheck, FaSpinner } from "react-icons/fa";
 
 export default function NewsletterSignup() {
@@ -9,6 +9,13 @@ export default function NewsletterSignup() {
     "idle" | "loading" | "success" | "error"
   >("idle");
   const [message, setMessage] = useState("");
+  const resetTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (resetTimer.current) clearTimeout(resetTimer.current);
+    };
+  }, []);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -41,7 +48,8 @@ export default function NewsletterSignup() {
     }
 
     // Reset status after 3 seconds
-    setTimeout(() => {
+    if (resetTimer.current) clearTimeout(resetTimer.current);
+    resetTimer.current = setTimeout(() => {
       setStatus("idle");
       setMessage("");
     }, 3000);
@@ -57,6 +65,8 @@ export default function NewsletterSignup() {
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             placeholder="Enter your email"
+            aria-label="Email address for newsletter"
+            autoComplete="email"
             className="flex-1 px-3 py-2 bg-gray-800 border border-gray-700 rounded-l-md text-white text-sm placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent"
             disabled={status === "loading"}
             required
@@ -78,6 +88,8 @@ export default function NewsletterSignup() {
 
         {message && (
           <p
+            role="status"
+            aria-live="polite"
             className={`text-xs ${
               status === "success"
                 ? "text-green-400"
