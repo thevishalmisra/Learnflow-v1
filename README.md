@@ -1,207 +1,183 @@
-# LearnFlow - Interactive Learning Platform (Next.js)
+# LearnFlow
 
-LearnFlow is a powerful interactive learning platform built with Next.js that combines video tutorials with hands-on coding practice. It features an advanced Monaco Editor integration and real-time code execution capabilities.
+LearnFlow is an interactive programming-learning workspace built with Next.js. It combines YouTube lessons, a Monaco-powered editor, code execution, guided practice, study notes, and Gemini-powered programming help in one interface.
 
-## 🚀 Features
+## Features
 
-### Core Features
+- Watch YouTube lessons alongside the code editor.
+- Write and run JavaScript, TypeScript, Python, Java, C, C++, PHP, Go, and Rust.
+- Build HTML, CSS, and JavaScript with a live web preview.
+- Pass standard input to supported Judge0 programs and inspect their output.
+- Ask a Gemini programming mentor questions with the current language, code, and lesson URL as context.
+- Request AI-assisted explanations for execution errors using a Supabase vector knowledge base.
+- Create timestamped lesson notes, generate AI summaries, and export notes as PDF.
+- Work through browser-based JavaScript practice challenges with saved progress.
+- Download source files or export web projects as ZIP archives.
+- Switch between responsive light and dark themes.
+- Collect newsletter subscriptions through Supabase.
 
-- 🎥 **Integrated YouTube Video Player** - Watch tutorials directly in the platform
-- 💻 **Advanced Monaco Code Editor** - Professional-grade code editor with syntax highlighting
-- 🌓 **Dark/Light Mode** - Toggle between themes for comfortable learning
-- 🔄 **Real-time Code Execution** - Run JavaScript/TypeScript code instantly
-- 📱 **Responsive Design** - Works seamlessly on all devices
-- 🎨 **Beautiful UI** - Modern design with Tailwind CSS
+## Tech stack
 
-### Enhanced Code Editor Features
+- [Next.js 16](https://nextjs.org/) and the App Router
+- [React 19](https://react.dev/) and TypeScript
+- [Tailwind CSS 3](https://tailwindcss.com/)
+- [Monaco Editor](https://microsoft.github.io/monaco-editor/)
+- [Judge0](https://judge0.com/) for server-side code execution
+- [Google Gemini](https://ai.google.dev/) for mentoring, summaries, embeddings, and error explanations
+- [Supabase](https://supabase.com/) with pgvector for persistence and retrieval
 
-- **Multi-language Support**: JavaScript, TypeScript, Python, HTML, JSON, CSS, Markdown
-- **Customizable Font Size**: Adjustable from 10px to 24px
-- **Line Numbers Toggle**: Show/hide line numbers
-- **Code Execution**: Run JavaScript and TypeScript with console output
-- **Example Code Templates**: Pre-loaded examples for each language
-- **Reset Functionality**: Quickly restore example code
-- **Monaco Editor Integration**: Full VS Code-like editing experience
-- **Syntax Highlighting**: Advanced syntax highlighting for all supported languages
-- **Auto-completion**: IntelliSense support
-- **Error Detection**: Real-time error highlighting
-
-## 🛠️ Tech Stack
-
-- **Frontend**: Next.js 15, React 18, TypeScript
-- **Styling**: Tailwind CSS, Custom CSS
-- **Code Editor**: Monaco Editor (VS Code engine)
-- **Icons**: Emoji-based icons
-- **Package Manager**: npm
-
-## 📂 Project Structure
-
-```
-my-nextjs-app/
-├── app/                    # Next.js App Router
-│   ├── globals.css        # Global styles with Tailwind
-│   ├── layout.tsx         # Root layout with navigation
-│   ├── page.tsx          # Landing page
-│   ├── about/            # About page
-│   └── app-page/         # Main learning interface
-├── components/           # React components
-│   ├── CodeEditor.tsx    # Advanced Monaco Editor component
-│   ├── ThemeToggle.tsx   # Dark/light mode toggle
-│   └── VideoPlayer.tsx   # YouTube video player
-├── constants/            # App constants
-│   └── languages.ts      # Supported programming languages
-├── services/             # Business logic
-│   └── CodeExecutionService.ts # Code execution service
-├── styles/              # Custom CSS
-│   └── editor.css       # Monaco Editor custom styles
-└── public/              # Static assets
-```
-
-## 🚀 Getting Started
+## Getting started
 
 ### Prerequisites
 
-- Node.js (v16 or higher)
-- npm or yarn
+- Node.js 20.9 or newer
+- npm
+- API credentials for the optional integrations you want to use
 
-### Installation
-
-1. **Clone the repository**:
-
-   ```bash
-   git clone <your-repo-url>
-   cd learnflow-nextjs/my-nextjs-app
-   ```
-
-2. **Install dependencies**:
-
-   ```bash
-   npm install
-   ```
-
-3. **Start the development server**:
-
-   ```bash
-   npm run dev
-   ```
-
-4. **Open your browser** and navigate to `http://localhost:3000`
-
-## 📖 Usage
-
-### Landing Page
-
-- Browse features and supported languages
-- Navigate to learning interface or about page
-
-### Learning Interface (`/app-page`)
-
-1. **Video Section**: Enter any YouTube URL to watch tutorials
-2. **Code Editor**:
-   - Select from 7+ programming languages
-   - Use the Monaco Editor with full VS Code features
-   - Adjust font size and toggle line numbers
-   - Run JavaScript/TypeScript code with instant output
-   - Reset to example code anytime
-
-### Code Execution
-
-- **JavaScript/TypeScript**: Full execution with console output
-- **HTML**: Validation and preview information
-- **JSON**: Parsing validation and object analysis
-- **Python**: Information about browser limitations
-- **Other Languages**: Syntax highlighting and editing support
-
-## 🎯 Supported Languages
-
-| Language   | Execution     | Features                        |
-| ---------- | ------------- | ------------------------------- |
-| JavaScript | ✅ Full       | Console output, error handling  |
-| TypeScript | ✅ Full       | Type checking, console output   |
-| HTML       | ⚠️ Validation | Syntax validation, preview info |
-| JSON       | ✅ Parsing    | Validation, object analysis     |
-| Python     | ❌ Info       | Syntax highlighting only        |
-| CSS        | ❌ Editing    | Syntax highlighting only        |
-| Markdown   | ❌ Editing    | Syntax highlighting only        |
-
-## ⚙️ Configuration
-
-### Theme Customization
-
-The app supports dark/light mode switching with persistent storage. Themes are applied globally using Tailwind's dark mode classes.
-
-### Editor Settings
-
-- **Font Size**: 10-24px range
-- **Line Numbers**: Toggle on/off
-- **Theme**: Automatically syncs with app theme
-- **Auto-completion**: Enabled by default
-- **Error Detection**: Real-time syntax checking
-
-## 🔧 Development
-
-### Available Scripts
-
-- `npm run dev` - Start development server
-- `npm run build` - Build for production
-- `npm run start` - Start production server
-- `npm run lint` - Run ESLint
-
-### Adding New Languages
-
-1. Add language to `constants/languages.ts`
-2. Add example code to `CodeEditor.tsx`
-3. Add execution logic to `CodeExecutionService.ts`
-
-### Customizing Editor
-
-Modify `styles/editor.css` to customize:
-
-- Editor appearance
-- Button styles
-- Responsive behavior
-- Custom animations
-
-## 🚀 Deployment
-
-### Vercel (Recommended)
+### Install and run
 
 ```bash
-npm run build
-# Deploy to Vercel
+git clone https://github.com/thevishalmisra/Learnflow-v1.git
+cd Learnflow-v1
+npm install
 ```
 
-### Other Platforms
+Create `.env.local` in the project root. The integration variables are documented below; features whose required variables are absent will report that they are unavailable.
 
-The app can be deployed to any platform supporting Next.js:
+```dotenv
+# Judge0 code execution
+JUDGE0_API_KEY=
+JUDGE0_API_HOST=judge0-ce.p.rapidapi.com
+JUDGE0_API_URL=https://judge0-ce.p.rapidapi.com
 
-- Netlify
-- AWS Amplify
-- DigitalOcean App Platform
+# Gemini mentor, note summaries, and error explanations
+GEMINI_API_KEY=
+GEMINI_MODEL=gemini-3.5-flash-lite
+GEMINI_EMBEDDING_MODEL=gemini-embedding-001
 
-## 🤝 Contributing
+# Supabase newsletter storage and error-knowledge retrieval
+SUPABASE_URL=
+SUPABASE_SERVICE_ROLE_KEY=
 
-1. Fork the repository
-2. Create your feature branch (`git checkout -b feature/amazing-feature`)
-3. Commit your changes (`git commit -m 'Add some amazing feature'`)
-4. Push to the branch (`git push origin feature/amazing-feature`)
-5. Open a Pull Request
+# Optional canonical URL used by site metadata
+NEXT_PUBLIC_SITE_URL=http://localhost:3000
+```
 
-## 📝 License
+Keep `JUDGE0_API_KEY` and `SUPABASE_SERVICE_ROLE_KEY` server-side. Do not prefix them with `NEXT_PUBLIC_` or commit `.env.local`.
 
-This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
+Start the development server:
 
-## 🙏 Acknowledgments
+```bash
+npm run dev
+```
 
-- [Monaco Editor](https://microsoft.github.io/monaco-editor/) - VS Code editor for the web
-- [Next.js](https://nextjs.org/) - React framework
-- [Tailwind CSS](https://tailwindcss.com/) - Utility-first CSS framework
-- [React](https://reactjs.org/) - JavaScript library for user interfaces
+Open [http://localhost:3000](http://localhost:3000).
 
-## 📧 Support
+## Supabase and RAG setup
 
-For support, email ramanvishal29@gmail.com or open an issue on GitHub.
+Supabase is required for newsletter subscriptions and AI error explanations. Apply the SQL migrations in `supabase/migrations` to a Supabase project. They create:
 
----
+- `error_knowledge`, its vector index, and the `match_error_knowledge` function
+- `newsletter_subscribers`
 
-**Happy Learning with LearnFlow! 🎓**
+After setting the Supabase and Gemini environment variables, ingest the bundled programming-error guides:
+
+```bash
+npm run rag:ingest
+```
+
+The ingestion command reads `rag/knowledge/error-guides.json`, creates Gemini embeddings, and upserts the resulting records into Supabase. Re-run it after changing the knowledge file.
+
+## Application routes
+
+| Route | Purpose |
+| --- | --- |
+| `/` | Product landing page |
+| `/app-page` | Video, editor, AI mentor, and smart-notes workspace |
+| `/practice` | JavaScript practice challenges |
+| `/courses/[language]` | Language-specific course overview |
+| `/docs` | In-app user documentation |
+| `/about` | Project overview |
+| `/contact` | Contact and support information |
+| `/privacy` | Privacy policy |
+| `/terms` | Terms of service |
+
+## Supported languages
+
+| Language | Execution mode |
+| --- | --- |
+| JavaScript | Runs in the browser |
+| TypeScript | Judge0 API |
+| Python | Judge0 API |
+| Java | Judge0 API |
+| C | Judge0 API |
+| C++ | Judge0 API |
+| PHP | Judge0 API |
+| Go | Judge0 API |
+| Rust | Judge0 API |
+| Web (HTML/CSS/JS) | Live browser preview |
+
+## Available scripts
+
+| Command | Description |
+| --- | --- |
+| `npm run dev` | Start the development server |
+| `npm run build` | Create a production build |
+| `npm run start` | Serve the production build |
+| `npm run lint` | Run ESLint with zero warnings allowed |
+| `npm run rag:ingest` | Ingest the bundled error knowledge into Supabase |
+
+## Project structure
+
+```text
+Learnflow-v1/
+|-- public/                  # Static assets and the practice web worker
+|-- rag/
+|   |-- knowledge/           # Error-explanation source documents
+|   `-- scripts/             # RAG ingestion scripts
+|-- src/
+|   |-- app/                 # App Router pages and API route handlers
+|   |-- backend/             # Shared server-only utilities
+|   `-- frontend/
+|       |-- components/      # React UI components
+|       |-- constants/       # Languages, examples, and practice data
+|       |-- services/        # Code-execution services
+|       |-- styles/          # Editor-specific styles
+|       `-- utils/           # Browser utilities and export helpers
+|-- supabase/migrations/     # Database and pgvector migrations
+`-- package.json             # Scripts and dependencies
+```
+
+## Development notes
+
+To add a language, update:
+
+1. `src/frontend/constants/languages.ts`
+2. `src/frontend/constants/exampleCode.ts`
+3. `src/frontend/services/CodeExecutionService.ts`
+
+API routes live under `src/app/api`. Reusable server-only logic belongs in `src/backend`; reusable browser code belongs in `src/frontend`.
+
+Before opening a pull request, run:
+
+```bash
+npm run lint
+npm run build
+```
+
+## Deployment
+
+Deploy the app to a Node.js-capable Next.js host such as Vercel. Add the same environment variables to the deployment platform and apply the Supabase migrations before enabling newsletter or RAG-backed features.
+
+For production, set `NEXT_PUBLIC_SITE_URL` to the public HTTPS origin and keep all service credentials in the host's server-side secret store.
+
+## Contributing
+
+1. Fork the repository and create a focused branch.
+2. Make the change and update documentation or tests where appropriate.
+3. Run `npm run lint` and `npm run build`.
+4. Open a pull request describing the behavior and verification steps.
+
+## Support
+
+Open a GitHub issue or email `ramanvishal29@gmail.com`.

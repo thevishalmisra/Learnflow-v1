@@ -29,7 +29,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint . --max-warnings=0",
-    "rag:ingest": "node --env-file=.env.local scripts/ingest-error-knowledge.mjs"
+    "rag:ingest": "node --env-file=.env.local rag/scripts/ingest-error-knowledge.mjs"
   },
   "browserslist": {
     "production": [
